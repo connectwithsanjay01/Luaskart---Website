@@ -68,12 +68,16 @@ export default function StageCanvas({ onLive, onLost }: { onLive: () => void; on
     <Canvas
       aria-hidden="true"
       dpr={ratio}
+      // Measured by layout, not by its size on screen, which changes while the results slide over it.
+      resize={{ offsetSize: true, scroll: false }}
       frameloop={scene === 'none' ? 'never' : 'always'}
       shadows={tier === 'detail' ? 'percentage' : false}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: NeutralToneMapping, toneMappingExposure: 1.05 }}
       camera={{ near: 0.1, far: 220, fov: 31 }}
       style={{ pointerEvents: 'none' }}
       onCreated={({ gl }) => {
+        // Asking for shader errors makes the browser wait for each shader. Only useful while developing.
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
         gl.domElement.addEventListener('webglcontextlost', (event) => { event.preventDefault(); onLost(true); });
         gl.domElement.addEventListener('webglcontextrestored', () => onLost(false));
       }}

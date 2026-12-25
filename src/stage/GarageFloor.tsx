@@ -29,7 +29,8 @@ export function GarageFloor({ solid }: { solid: boolean }) {
         uniform vec4 karts[3]; // x, z, scale, brightness
         varying vec2 vGround;
         varying float vAway;
-        const vec2 BAY = vec2(1.06, 1.16);
+        const vec2 BAY = vec2(1.08, 1.18);
+        const float CORNER = 0.2;
         float line(float distance, float halfWidth) {
           float soft = fwidth(distance) * 0.75 + 0.0001;
           return 1.0 - smoothstep(max(0.0, halfWidth - soft), halfWidth + soft, abs(distance));
@@ -45,10 +46,11 @@ export function GarageFloor({ solid }: { solid: boolean }) {
             // The tube overhead smears across the sealed floor towards the viewer.
             sheen += k.w * exp(-from.x * from.x * 1.7) * smoothstep(0.2, 1.1, from.y) * exp(-max(0.0, from.y - 1.0) * 0.9);
             // Bay lines either side of the kart, from its nose back into the dark.
-            float side = line(abs(from.x) - BAY.x, 0.022) * step(from.y, BAY.y + 0.022) * smoothstep(mix(-2.6, -0.3, close), mix(0.4, 0.7, close), from.y);
-            float nose = line(from.y - BAY.y, 0.022) * step(abs(from.x), BAY.x + 0.022);
-            paint = max(paint, max(side, nose) * k.w);
+            vec2 box = abs(from - vec2(0.0, BAY.y - 4.0)) - vec2(BAY.x, 4.0) + CORNER;
+            float outline = length(max(box, 0.0)) + min(max(box.x, box.y), 0.0) - CORNER;
+            paint = max(paint, line(outline, 0.014) * smoothstep(-2.4, 0.5, from.y) * k.w);
           }
+          paint *= 1.0 - close;
           vec3 floorColor = vec3(0.0036) + vec3(0.034, 0.036, 0.041) * lit * (0.55 + 0.9 * stone) + vec3(0.02, 0.021, 0.024) * sheen * (0.4 + 1.2 * stone);
           floorColor = mix(floorColor, vec3(0.5, 0.48, 0.42) * (0.12 + 0.5 * lit), paint * 0.85 * smoothstep(0.2, 0.5, stone + 0.1));
           float distant = 1.0 - smoothstep(12.0, 26.0, vAway);

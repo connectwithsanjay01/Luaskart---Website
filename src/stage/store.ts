@@ -46,12 +46,20 @@ export function markReady(id: ModelId, ready: boolean) {
 }
 
 /** Per-frame values that must not trigger React renders. */
-export const spin: Record<ModelId, { drag: number; hover: boolean; held: boolean }> = {
-  'single-seater': { drag: 0, hover: false, held: false },
-  'double-seater': { drag: 0, hover: false, held: false },
-  junior: { drag: 0, hover: false, held: false },
-  performance: { drag: 0, hover: false, held: false },
+const turning = () => ({ drag: 0, speed: 0, idle: 1, hover: false, held: false });
+export const spin: Record<ModelId, ReturnType<typeof turning>> = {
+  'single-seater': turning(), 'double-seater': turning(), junior: turning(), performance: turning(),
 };
+
+/** A released kart keeps turning and slows down like a real turntable. Its own slow turn then eases back in. */
+export function coast(id: ModelId, delta: number) {
+  const state = spin[id];
+  if (state.held) { state.idle = 0; return; }
+  state.drag += state.speed * delta;
+  state.speed *= Math.exp(-delta * 2.4);
+  if (Math.abs(state.speed) < 0.02) state.speed = 0;
+  state.idle += ((state.speed ? 0 : 1) - state.idle) * (1 - Math.exp(-delta * 1.4));
+}
 
 /** The garage on every frame: how far the lights have come up, and where each kart stands. */
 export const garage = {
@@ -64,17 +72,30 @@ export const garage = {
 /** Lets a pointer turn a kart. Vertical swipes still scroll the page. */
 export function attachSpin(element: HTMLElement, id: ModelId) {
   let lastX = 0;
+  let lastTime = 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const down = (event: PointerEvent) => {
     lastX = event.clientX;
+    lastTime = event.timeStamp;
     spin[id].held = true;
+    spin[id].speed = 0;
     element.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent) => {
     if (!spin[id].held) return;
-    spin[id].drag += (event.clientX - lastX) * 0.01;
+    const turn = (event.clientX - lastX) * 0.01;
+    const time = Math.max(1, event.timeStamp - lastTime) / 1000;
+    spin[id].drag += turn;
+    spin[id].speed += (turn / time - spin[id].speed) * 0.35;
     lastX = event.clientX;
+    lastTime = event.timeStamp;
   };
-  const up = () => { spin[id].held = false; };
+  const up = (event?: PointerEvent) => {
+    // Held still before letting go: nothing to carry on.
+    if (calm || !event || event.timeStamp - lastTime > 70) spin[id].speed = 0;
+    spin[id].speed = Math.max(-9, Math.min(9, spin[id].speed));
+    spin[id].held = false;
+  };
   element.addEventListener('pointerdown', down);
   element.addEventListener('pointermove', move);
   element.addEventListener('pointerup', up);

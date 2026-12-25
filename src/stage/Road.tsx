@@ -46,10 +46,9 @@ export function Road({ active }: { active: boolean }) {
         float startingBox(vec2 point, vec4 box) {
           vec2 from = (point - box.xy) / scale;
           vec2 size = box.zw / scale;
-          float inside = step(abs(from.x), size.x + 0.04);
-          float front = line(from.y - size.y, 0.04) * inside;
-          float sides = line(abs(from.x) - size.x, 0.04) * step(size.y * 0.1, from.y) * step(from.y, size.y);
-          return max(front, sides) * step(0.5, box.z);
+          vec2 corner = abs(from - vec2(0.0, size.y - 4.0)) - vec2(size.x, 4.0) + 0.16;
+          float outline = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - 0.16;
+          return line(outline, 0.034) * step(size.y * 0.1, from.y) * step(0.5, box.z);
         }
         void main() {
           vec2 point = page + (vGround - centre) * scale;

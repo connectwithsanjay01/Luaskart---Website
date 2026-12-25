@@ -16,6 +16,8 @@ export interface LoadedKart {
   root: Group;
   /** Rolls all four wheels to an angle in radians and turns the front pair. */
   roll: (angle: number, steer?: number) => void;
+  /** How much of the light reaches this kart, from 0 to 1. */
+  light: { value: number };
 }
 
 function dispose(root: Object3D) {
@@ -47,10 +49,18 @@ export function useKart(id: ModelId, variant: 'light' | 'detail', enabled: boole
     loader.loadAsync(`/models/${id}.${variant}.glb`).then(async (gltf) => {
       root = gltf.scene;
       if (!active) return dispose(root);
+      const light = { value: 1 };
       root.traverse((node) => {
         if (!(node instanceof Mesh)) return;
         node.castShadow = true;
         const material = node.material as MeshStandardMaterial;
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.kartLight = light;
+          shader.fragmentShader = shader.fragmentShader
+            .replace('void main() {', 'uniform float kartLight;\nvoid main() {')
+            .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb *= kartLight;');
+        };
+        material.customProgramCacheKey = () => 'kart';
         if (material.map && (material.map.image as ImageBitmap).width > 64) material.map.anisotropy = 8;
       });
       const wheels = WHEELS.map((name) => root!.getObjectByName(name)).filter((w): w is Object3D => Boolean(w));
@@ -67,6 +77,7 @@ export function useKart(id: ModelId, variant: 'light' | 'detail', enabled: boole
       if (!active) return dispose(root);
       setKart({
         root,
+        light,
         roll: (angle, steer = 0) => {
           turn.setFromAxisAngle(AXLE, angle);
           aim.setFromAxisAngle(UP, steer);

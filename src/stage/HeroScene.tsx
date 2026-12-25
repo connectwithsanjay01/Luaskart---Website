@@ -6,7 +6,7 @@ import { reducedMotion } from './capabilities';
 import { ContactShadow } from './ContactShadow';
 import { canDrive, driveAlong, planRoad, road, smooth, type RoadState } from './drive';
 import { Road } from './Road';
-import { markReady, spin, useStage } from './store';
+import { coast, markReady, setStage, spin, useStage } from './store';
 import { Track } from './Track';
 import { useKart } from './useKart';
 
@@ -73,7 +73,13 @@ export function HeroScene({ active }: { active: boolean }) {
   const light = useKart('single-seater', 'light', !hasDetail);
   const detail = useKart('single-seater', 'detail', tier === 'detail' && entered);
   const kart = detail ?? light;
-  useEffect(() => setHasDetail(Boolean(detail)), [detail]);
+  useEffect(() => {
+    setHasDetail(Boolean(detail));
+    if (!detail) return;
+    // Capable devices fetch the garage while the reader looks at the opening view, so scrolling later has nothing to wait for.
+    const timer = setTimeout(() => setStage({ loadShowcase: true }), 2500);
+    return () => clearTimeout(timer);
+  }, [detail]);
 
   useEffect(() => {
     if (!light || !introDone) return;
@@ -130,7 +136,8 @@ export function HeroScene({ active }: { active: boolean }) {
     const lifted = drive?.lift ?? 0;
     group.current.visible = introDone && (travel > 0.001 || settled.current);
     group.current.position.set(road.kart.x - Math.sin(HEADING) * remaining, 0, road.kart.z - Math.cos(HEADING) * remaining);
-    if (settled.current && !reducedMotion() && !spin['single-seater'].held && !lifted) pose.current.turn += delta * 0.22;
+    coast('single-seater', delta);
+    if (settled.current && !reducedMotion() && !lifted) pose.current.turn += delta * 0.22 * spin['single-seater'].idle;
 
     const display = MathUtils.lerp(HEADING, REST.yaw, travel) + slide * 0.32 + pose.current.turn + spin['single-seater'].drag;
     // Lifting off turns the kart the short way round until it points down the page.

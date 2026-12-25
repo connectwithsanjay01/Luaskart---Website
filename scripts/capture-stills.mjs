@@ -5,11 +5,12 @@ import sharp from 'sharp';
 
 const base = process.env.BASE_URL ?? 'http://localhost:4321';
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-const quiet = '.hero-copy,.site-nav,#home a,h2,h3,p,.back,.kart-facts,.kart-name,.kart-still,.road-text,astro-dev-toolbar{visibility:hidden!important} html{scroll-behavior:auto!important}';
+const quiet = '.hero-copy,.site-nav,#home a,h2,h3,p,.kart-bar,.kart-facts,.kart-name,.kart-still,.road-text,astro-dev-toolbar{visibility:hidden!important} html{scroll-behavior:auto!important}';
 
-async function open(viewport, scale, { block, hash = '', moving = false, routes = {} } = {}) {
+async function open(viewport, scale, { block, hash = '', moving = false, routes = {}, without = [] } = {}) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale, reducedMotion: moving ? 'no-preference' : 'reduce' });
   if (block) await page.route('**/models/**', (route) => route.abort());
+  for (const id of without) await page.route(`**/models/**${id}**`, (route) => route.abort());
   for (const [url, body] of Object.entries(routes)) await page.route(url, (route) => route.fulfill({ body, contentType: 'image/png' }));
   if (moving) await page.addInitScript(() => sessionStorage.setItem('intro', 'seen'));
   await page.goto(`${base}/?quality=detail${hash}`);
@@ -38,16 +39,15 @@ async function hero() {
   })));
 }
 
-/** Each showcase kart in the garage light. The picture is 2.7 m across, so that the light on the floor can fade out around the kart. */
+/** Each showcase kart alone in the garage, seen by the same camera as in the overview. The picture is 2.7 m across, so that the light on the floor can fade out around the kart. */
 async function karts() {
-  await Promise.all(['double-seater', 'junior', 'performance'].map(async (id, index) => {
-    const page = await open({ width: 1440, height: 900 }, 1.5, { hash: '#karts' });
-    await page.waitForFunction(() => document.querySelectorAll('.kart-still[data-ready="true"]').length === 3, null, { timeout: 30000 });
-    // Room for the light on the floor around the kart.
-    await page.addStyleTag({ content: '.kart-detail{grid-template:1fr/1fr!important;padding:6vh 22vw!important}' });
-    await page.locator('.kart-slot').nth(index).click();
+  const ids = ['double-seater', 'junior', 'performance'];
+  await Promise.all(ids.map(async (id) => {
+    const page = await open({ width: 1440, height: 900 }, 1.5, { hash: '#karts', without: ids.filter((other) => other !== id) });
+    await page.waitForSelector(`[data-slot="${id}"] .kart-still[data-ready="true"]`, { state: 'attached', timeout: 30000 });
+    await page.addStyleTag({ content: `[data-slot="${id}"]{position:fixed!important;inset:24vh 25vw 12vh!important}` });
     await page.waitForTimeout(3500);
-    const box = await page.locator('[data-slot="detail"]').boundingBox();
+    const box = await page.locator(`[data-slot="${id}"]`).boundingBox();
     const metre = Math.min(box.width / 1.98, box.height / 1.42);
     const clip = { x: box.x + box.width / 2 - metre * 1.35, y: box.y + box.height / 2 - metre * 0.968, width: metre * 2.7, height: metre * 1.936 };
     const { data, info } = await sharp(await page.screenshot({ clip })).resize({ width: 1364 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

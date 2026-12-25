@@ -1,15 +1,20 @@
-import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Color, MathUtils, Vector3, type Group, type MeshBasicMaterial, type Object3D, type PerspectiveCamera } from 'three';
+import { MathUtils, Vector3, type Group, type Object3D, type PerspectiveCamera } from 'three';
 import { karts, type KartId } from '@/data/karts';
 import { reducedMotion } from './capabilities';
 import { ContactShadow } from './ContactShadow';
 import { smooth } from './drive';
 import { GarageFloor } from './GarageFloor';
-import { garage, markReady, setStage, spin, useStage } from './store';
+import { GarageWall, LAMP, useLampMaterial } from './GarageWall';
+import { follow, rest, spring } from './spring';
+import { coast, garage, markReady, setStage, spin, useStage } from './store';
 import { useKart, type LoadedKart } from './useKart';
+import { WarmUp } from './WarmUp';
 
 export const START_YAW = 0.62;
+/** Seconds for a kart, its lamp and the camera to reach a new place together. */
+const GLIDE = 1.15;
 const ray = new Vector3();
 const point = new Vector3();
 
@@ -27,12 +32,20 @@ function measure(name: string, camera: PerspectiveCamera, width: number, height:
   const frame = document.querySelector<HTMLElement>('[data-kart-stage]');
   const slot = document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
   if (!frame || !slot || !slot.offsetWidth) return null;
-  const a = frame.getBoundingClientRect();
-  const b = slot.getBoundingClientRect();
+  // The page is drawn smaller while the next section slides over it. Undo that, or karts would be placed wrongly.
+  const shrink = frame.getBoundingClientRect().width / frame.offsetWidth;
+  const flat = (element: Element) => {
+    const { left, top, bottom, width: w, height: h } = element.getBoundingClientRect();
+    return { left: left / shrink, right: (left + w) / shrink, top: top / shrink, bottom: bottom / shrink, width: w / shrink, height: h / shrink };
+  };
+  const a = flat(frame);
+  const b = flat(slot);
   // A turning kart sweeps about 2 m across and needs about 1.4 m of height including its floor.
   const metre = Math.min(b.width / 1.98, b.height / 1.42);
   const x = b.left - a.left + b.width / 2;
-  const y = b.top - a.top + b.height / 2 + metre * 0.4;
+  // On a tall screen an opened kart stands lower in its space, close to its name.
+  const low = name === 'detail' && height > width;
+  const y = b.top - a.top + b.height / 2 + metre * (low ? 0.52 : 0.4);
   ray.set((x / width) * 2 - 1, 1 - (y / height) * 2, 0.5).unproject(camera).sub(camera.position);
   const reach = -camera.position.y / ray.y;
   if (reach <= 0) return null;
@@ -41,8 +54,11 @@ function measure(name: string, camera: PerspectiveCamera, width: number, height:
   const pixelsPerMetre = height / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * away);
   const place = { x: point.x, z: point.z, scale: metre / pixelsPerMetre, tube: 1.66 };
   // The light hangs above the kart, but never across the heading. Without room for it, it is left out.
-  const heading = document.querySelector<HTMLElement>('#karts-title, .back')?.getBoundingClientRect();
-  const limit = heading ? heading.bottom - a.top + Math.max(16, height * 0.045) : 0;
+  const title = document.querySelector('#karts-title, .back');
+  const heading = title && flat(title);
+  point.set(place.x - 0.9 * place.scale, place.tube * place.scale, place.z - 0.35 * place.scale).project(camera);
+  const beneath = heading && (point.x * 0.5 + 0.5) * width < heading.right - a.left + 24;
+  const limit = beneath ? heading.bottom - a.top + Math.max(16, height * 0.045) : height * 0.05;
   while (place.tube > 1.3) {
     point.set(place.x, (place.tube + 0.05) * place.scale, place.z - 0.35 * place.scale).project(camera);
     if ((0.5 - point.y * 0.5) * height > limit) return place;
@@ -56,34 +72,42 @@ function pointOut(kart: LoadedKart, part: string | null, camera: PerspectiveCame
   const line = document.querySelector<SVGPathElement>('[data-leader]');
   const mark = document.querySelector<SVGGElement>('[data-leader-mark]');
   const row = part && document.querySelector<HTMLElement>(`[data-part="${part}"]`);
+  const panel = document.querySelector<HTMLElement>('[data-facts]');
   const node = part && PARTS[part]?.nodes.map((name) => kart.root.getObjectByName(name)).find(Boolean) as Object3D | undefined;
-  if (!line || !mark || !row || !node) return;
+  if (!line || !mark || !row || !panel || !node) return;
   node.getWorldPosition(point);
   point.y += PARTS[part].lift;
   point.project(camera);
   const x = (point.x * 0.5 + 0.5) * width;
   const y = (0.5 - point.y * 0.5) * height;
-  const frame = line.ownerSVGElement!.getBoundingClientRect();
-  const to = row.getBoundingClientRect();
   mark.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-  // Beside the kart the line runs level from the row, then angles to the part. Below it, only the mark is shown.
-  const endX = to.left - frame.left - 12, endY = to.top - frame.top + to.height / 2;
-  line.setAttribute('d', endX > x + 40 ? `M${endX.toFixed(1)} ${endY.toFixed(1)}H${Math.max(x + 14, endX - Math.max(36, Math.abs(endY - y) * 0.42)).toFixed(1)}L${(x + 9).toFixed(1)} ${y.toFixed(1)}` : '');
+  // Beside the kart the line leaves the panel level with its row, then bends softly towards the part. Below it, only the mark is shown.
+  const frame = line.ownerSVGElement!.getBoundingClientRect();
+  const shrink = frame.width / width;
+  const to = row.getBoundingClientRect();
+  const endX = (panel.getBoundingClientRect().left - frame.left) / shrink, endY = (to.top - frame.top + to.height / 2) / shrink;
+  if (endX <= x + 60) return line.setAttribute('d', '');
+  const bend = Math.max(x + 14, endX - Math.max(40, Math.abs(endY - y) * 0.42));
+  const length = Math.hypot(x - bend, y - endY) || 1;
+  const across = (x - bend) / length, down = (y - endY) / length;
+  const round = Math.min(22, length / 3, (endX - bend) * 0.7);
+  const at = (value: number) => value.toFixed(1);
+  line.setAttribute('d', `M${at(endX)} ${at(endY)}H${at(bend + round)}Q${at(bend)} ${at(endY)} ${at(bend + across * round)} ${at(endY + down * round)}L${at(x - across * 11)} ${at(y - down * 11)}`);
 }
 
-const TUBE = new Color('#f7f9ff');
-function Tube({ index }: { index: number }) {
+/** The lamp over one kart. It dims with the kart when another one has the attention. */
+function Lamp({ index }: { index: number }) {
   const hung = useRef<Group>(null);
-  const material = useRef<MeshBasicMaterial>(null);
+  const material = useLampMaterial();
   useFrame(() => {
-    const { tube } = garage.karts[index];
-    if (hung.current) { hung.current.position.y = tube; hung.current.visible = tube > 1.3; }
-    material.current?.color.copy(TUBE).multiplyScalar(0.02 + 0.98 * garage.power);
+    const { tube, light } = garage.karts[index];
+    if (hung.current) { hung.current.position.y = tube; hung.current.visible = tube > 0; }
+    // It fades as a kart is opened, because the camera then stands below it.
+    material.uniforms.power.value = garage.power * light * (1 - garage.close);
   });
   return (
     <group ref={hung} position={[0, 1.66, -0.35]}>
-      <mesh><boxGeometry args={[1.5, 0.028, 0.03]} /><meshBasicMaterial ref={material} toneMapped={false} /></mesh>
-      <mesh position-y={0.032}><boxGeometry args={[1.58, 0.036, 0.09]} /><meshBasicMaterial color="#141416" /></mesh>
+      <mesh material={material} renderOrder={1}><planeGeometry args={[LAMP[0], LAMP[1]]} /></mesh>
     </group>
   );
 }
@@ -105,18 +129,21 @@ function ShowcaseKart({ id, index, active }: { id: KartId; index: number; active
   const home = useRef<Place | null>(null);
   const target = useRef<Place | null>(null);
   const placed = useRef(false);
-  const yaw = useRef(START_YAW);
+  const motion = useRef({ x: spring(), z: spring(), scale: spring(1), tube: spring(), yaw: spring(START_YAW), light: spring(1) });
 
   useEffect(() => {
     const update = () => {
       const lens = (camera as PerspectiveCamera).clone();
-      aim(lens, size.width / size.height);
+      aim(lens, size.width / size.height, 0);
       home.current = measure(id, lens, size.width, size.height) ?? home.current;
-      if (selected === id) target.current = measure('detail', lens, size.width, size.height) ?? target.current;
-      else if (selected && home.current) {
-        // Unselected karts leave the frame, keeping their left-to-right order.
+      if (selected === id) {
+        aim(lens, size.width / size.height, 1);
+        target.current = measure('detail', lens, size.width, size.height) ?? target.current;
+      } else if (selected && home.current) {
+        // Unselected karts wait just outside the frame, keeping their left-to-right order.
         const side = index < karts.findIndex((k) => k.id === selected) ? -1 : 1;
-        target.current = { ...home.current, x: home.current.x + side * 9 * home.current.scale };
+        const edge = Math.tan(MathUtils.degToRad(lens.fov / 2)) * lens.aspect * (lens.position.z - home.current.z);
+        target.current = { ...home.current, x: side * (edge + 1.6 * home.current.scale) };
       } else target.current = home.current;
     };
     // The page is a separate React root, so wait until it has drawn the matching layout.
@@ -132,36 +159,47 @@ function ShowcaseKart({ id, index, active }: { id: KartId; index: number; active
 
   useEffect(() => {
     markReady(id, Boolean(light));
-    if (light) yaw.current = START_YAW;
+    if (light) rest(motion.current.yaw, START_YAW);
   }, [id, light]);
 
   useFrame((_, delta) => {
     const goal = target.current;
-    const { hover, held } = spin[id];
     const state = garage.karts[index];
+    const { x, z, scale, tube, yaw, light: glow } = motion.current;
     if (!active || !group.current || !goal) { state.light = 0; return; }
-    const ease = !placed.current || reducedMotion() ? 1 : 1 - Math.exp(-delta * 4.2);
+    const still = !placed.current || reducedMotion();
     placed.current = true;
-    state.x += (goal.x - state.x) * ease;
-    state.z += (goal.z - state.z) * ease;
-    state.scale += (goal.scale - state.scale) * ease;
-    state.tube = goal.tube && state.tube ? state.tube + (goal.tube - state.tube) * ease : goal.tube;
-    if (ease === 1) Object.assign(state, goal);
+    for (const [part, value] of [[x, goal.x], [z, goal.z], [scale, goal.scale]] as const) still ? rest(part, value) : follow(part, value, GLIDE, delta);
+    state.x = x.value;
+    state.z = z.value;
+    state.scale = scale.value;
+    state.tube = still || !goal.tube || !tube.value ? rest(tube, goal.tube) : follow(tube, goal.tube, GLIDE, delta);
     group.current.position.set(state.x, 0, state.z);
     group.current.scale.setScalar(state.scale);
-    const inFrame = Boolean(kart) && Math.abs(state.x) < 7 * state.scale;
+    // Out of sight and settled: nothing to draw.
+    const inFrame = Boolean(kart) && (goal === home.current || selected === id || Math.abs(state.x - goal.x) > 0.02);
     group.current.visible = inFrame;
-    state.light = inFrame ? 1 : 0;
+
+    // The light goes to the kart that has the pointer, a finger or the keyboard. The others step back into the dark.
+    const watched = karts.some((other) => spin[other.id].hover);
+    const share = follow(glow, selected || !watched || spin[id].hover ? 1 : 0.3, 0.5, delta);
+    state.light = inFrame ? share : 0;
+    if (kart) kart.light.value = share;
 
     // A detail in focus turns the kart to face it and holds it there. Dragging lets go.
-    if (held && part) setStage({ part: null });
-    if (part && PARTS[part] && !held) {
-      yaw.current += spin[id].drag;
-      spin[id].drag = 0;
-      const nearest = PARTS[part].yaw + Math.round((yaw.current - PARTS[part].yaw) / (Math.PI * 2)) * Math.PI * 2;
-      yaw.current += (nearest - yaw.current) * (reducedMotion() ? 1 : 1 - Math.exp(-delta * 5));
-    } else if (!held && uncovered && !reducedMotion()) yaw.current += delta * (hover ? 0.75 : 0.26);
-    const angle = yaw.current + spin[id].drag;
+    const turn = spin[id];
+    if (turn.held && part) setStage({ part: null });
+    if (part && PARTS[part] && !turn.held) {
+      yaw.value += turn.drag;
+      turn.drag = turn.speed = turn.idle = 0;
+      const nearest = PARTS[part].yaw + Math.round((yaw.value - PARTS[part].yaw) / (Math.PI * 2)) * Math.PI * 2;
+      if (reducedMotion()) rest(yaw, nearest); else follow(yaw, nearest, 0.9, delta);
+    } else {
+      coast(id, delta);
+      if (uncovered && !reducedMotion() && !turn.held) yaw.value += delta * 0.26 * turn.idle;
+      yaw.speed = 0;
+    }
+    const angle = yaw.value + turn.drag;
     if (turning.current) turning.current.rotation.y = angle;
     if (mirrored.current) mirrored.current.rotation.y = angle;
     if (kart && part) { group.current.updateMatrixWorld(true); pointOut(kart, part, camera as PerspectiveCamera, size.width, size.height); }
@@ -169,8 +207,8 @@ function ShowcaseKart({ id, index, active }: { id: KartId; index: number; active
 
   return (
     <group ref={group} visible={false}>
-      {/* Stacked on a tall screen, one kart's tube would cross the kart behind it. */}
-      {size.width > size.height && <Tube index={index} />}
+      {/* Stacked on a tall screen, one kart's lamp would cross the kart behind it. */}
+      {size.width > size.height && <Lamp index={index} />}
       <group ref={turning}>
         <ContactShadow opacity={0.95} />
         {kart && <primitive object={kart.root} />}
@@ -183,25 +221,19 @@ function ShowcaseKart({ id, index, active }: { id: KartId; index: number; active
   );
 }
 
-function aim(camera: PerspectiveCamera, aspect: number) {
+/** The camera looks down on all three karts, then sinks to the height of a crouching photographer beside one of them. */
+function aim(camera: PerspectiveCamera, aspect: number, close: number) {
   const wide = aspect > 1;
   camera.fov = wide ? 20 : 26;
   camera.aspect = aspect;
-  camera.position.set(0, wide ? 2.35 : 3.7, 9);
-  camera.rotation.set(MathUtils.degToRad(wide ? -10.6 : -17), 0, 0);
+  camera.position.set(0, MathUtils.lerp(wide ? 2.35 : 3.7, wide ? 1.3 : 2.1, close), 9);
+  camera.rotation.set(MathUtils.degToRad(MathUtils.lerp(wide ? -10.6 : -17, wide ? -4.6 : -9.5, close)), 0, 0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
 
-/** Tubes flicker once, then hold. */
+/** Lamps flicker once, then hold. */
 const strike = (t: number) => (t < 0.1 ? t * 5 : t < 0.2 ? 0.12 : smooth(0.2, 0.9, t));
-
-/** Prepares the floor, lights and shadows while the kart is still on the track, so the garage appears without a stall. */
-function Prepare({ garageRef }: { garageRef: RefObject<Group | null> }) {
-  const { gl, camera, scene } = useThree();
-  useEffect(() => { if (garageRef.current) gl.compileAsync(garageRef.current, camera, scene).catch(() => undefined); }, [garageRef, gl, camera, scene]);
-  return null;
-}
 
 export function ShowcaseScene({ active }: { active: boolean }) {
   const { camera, size } = useThree();
@@ -210,17 +242,18 @@ export function ShowcaseScene({ active }: { active: boolean }) {
   const uncovered = useStage((s) => s.uncovered);
   const selected = useStage((s) => s.selected);
   const lit = useRef(0);
+  const close = useRef(spring());
   const group = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!active) { lit.current = 0; garage.power = 0; return; }
-    aim(camera as PerspectiveCamera, size.width / size.height);
+    garage.close = reducedMotion() ? rest(close.current, selected ? 1 : 0) : follow(close.current, selected ? 1 : 0, GLIDE, delta);
+    aim(camera as PerspectiveCamera, size.width / size.height, garage.close);
     if (uncovered) lit.current += Math.min(delta, 0.05);
     garage.power = reducedMotion() ? 1 : strike(lit.current);
-    garage.close += ((selected ? 1 : 0) - garage.close) * (reducedMotion() ? 1 : 1 - Math.exp(-delta * 4.2));
   }, -1);
   return (
     <group ref={group} visible={active}>
-      {loadShowcase && <Suspense fallback={null}><GarageFloor solid={tier !== 'detail'} /><Prepare garageRef={group} /></Suspense>}
+      {loadShowcase && <Suspense fallback={null}><GarageWall /><GarageFloor solid={tier !== 'detail'} /><WarmUp of={group} /></Suspense>}
       {karts.map((kart, index) => <ShowcaseKart key={kart.id} id={kart.id} index={index} active={active} />)}
     </group>
   );
