@@ -7,9 +7,9 @@ export const icons = {
   mail: 'M2.5 4.5h19A1.5 1.5 0 0 1 23 6v12a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 18V6a1.5 1.5 0 0 1 1.5-1.5Zm.9 2 8.6 6.3 8.6-6.3H3.4ZM3 8.7v8.8h18V8.7l-8.4 6.1a1 1 0 0 1-1.2 0L3 8.7Z',
 };
 
-export const social = [
-  { name: 'Instagram', href: 'https://www.instagram.com/teamluaskart/', icon: icons.instagram },
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/luaskart2016', icon: icons.linkedin },
-  { name: 'YouTube', href: 'https://youtube.com/@teamluaskart', icon: icons.youtube },
+export const social: { name: string; href: string; icon: string; handle?: string }[] = [
+  { name: 'Instagram', href: 'https://www.instagram.com/teamluaskart/', icon: icons.instagram, handle: '@teamluaskart' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/luaskart2016', icon: icons.linkedin, handle: 'luaskart2016' },
+  { name: 'YouTube', href: 'https://youtube.com/@teamluaskart', icon: icons.youtube, handle: '@teamluaskart' },
   { name: 'Facebook', href: 'https://www.facebook.com/share/1ASgu3rafa/', icon: icons.facebook },
 ];

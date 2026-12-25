@@ -13,11 +13,13 @@ export interface StageState {
   /** True once the showcase is at least half visible, so the karts start turning in view. */
   uncovered: boolean;
   tier: Tier | null;
+  /** The detail being pointed out on the selected kart. */
+  part: string | null;
   ready: Partial<Record<ModelId, boolean>>;
 }
 
 let state: StageState = {
-  scene: 'hero', selected: null, introDone: false, loadShowcase: false, uncovered: false, tier: null, ready: {},
+  scene: 'hero', selected: null, introDone: false, loadShowcase: false, uncovered: false, tier: null, part: null, ready: {},
 };
 const listeners = new Set<() => void>();
 
@@ -49,6 +51,14 @@ export const spin: Record<ModelId, { drag: number; hover: boolean; held: boolean
   'double-seater': { drag: 0, hover: false, held: false },
   junior: { drag: 0, hover: false, held: false },
   performance: { drag: 0, hover: false, held: false },
+};
+
+/** The garage on every frame: how far the lights have come up, and where each kart stands. */
+export const garage = {
+  power: 0,
+  /** 0 while all three karts are shown, 1 with one of them up close. */
+  close: 0,
+  karts: [0, 1, 2].map(() => ({ x: 0, z: 0, scale: 1, tube: 0, light: 0 })),
 };
 
 /** Lets a pointer turn a kart. Vertical swipes still scroll the page. */

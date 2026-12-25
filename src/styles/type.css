@@ -16,11 +16,12 @@
   --font-display: 'Anek Display', 'Display Fallback', sans-serif;
   --font-text: 'Anek Text', 'Text Fallback', system-ui, sans-serif;
 
-  /* Six sizes. Each grows smoothly with the window and still follows the reader's own browser text size. */
+  /* Seven sizes. Each grows smoothly with the window and still follows the reader's own browser text size. */
   /* The vw limit keeps the longest word on one line when a reader enlarges the browser's text. */
   --size-display: min(clamp(2.125rem, 1rem + 6.4vw, 3.5rem), 10.8vw);
   --size-title: min(clamp(1.75rem, 1.4rem + 2vw, 3.75rem), 11vw);
   --size-heading: clamp(1.1875rem, 1.125rem + 0.5vw, 1.75rem);
+  --size-statement: min(clamp(1.3125rem, 1.05rem + 1.1vw, 2.5rem), 6.6vw);
   --size-lead: clamp(1.125rem, 1.0625rem + 0.45vw, 1.625rem);
   --size-body: clamp(1rem, 1rem + 0.15vw, 1.1875rem);
   --size-caption: min(clamp(0.8125rem, 0.6rem + 1vw, 0.9375rem), 4.1vw);
@@ -43,7 +44,7 @@
 /* Phones held sideways. */
 @media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
   :root {
-    --size-title: 1.5rem; --size-heading: 1rem; --size-lead: 1rem; --size-body: 0.9375rem; --size-caption: 0.875rem;
+    --size-title: 1.5rem; --size-heading: 1rem; --size-statement: 1.1875rem; --size-lead: 1rem; --size-body: 0.9375rem; --size-caption: 0.875rem;
     --gap-text: 0.5rem; --gap-action: 0.875rem; --gap-group: 1.75rem;
   }
 }
@@ -59,6 +60,7 @@
   .type-display { font-size: var(--size-display); line-height: 1.06; letter-spacing: -0.016em; }
   .type-title { font-size: var(--size-title); line-height: 1.08; letter-spacing: -0.012em; }
   .type-heading { font-size: var(--size-heading); line-height: 1.2; letter-spacing: -0.004em; }
+  .type-statement { font-size: var(--size-statement); line-height: 1.36; letter-spacing: -0.006em; }
   .type-lead { font-size: var(--size-lead); line-height: 1.5; }
   .type-body { font-size: var(--size-body); line-height: 1.55; }
   .type-label { font-size: var(--size-body); line-height: 1.25; font-weight: 600; }

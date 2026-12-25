@@ -5,7 +5,7 @@ import { hero } from '@/data/site';
   <div class="hero-still -z-10" data-hero-still></div>
   <div class="spinner absolute inset-x-0 bottom-[var(--nav)] top-[46%] beside:left-1/2 beside:top-[22%]" data-spin="single-seater"></div>
 
-  <a href="#home" class="absolute left-[var(--gutter)] top-[clamp(1rem,2.5vh,2rem)]" aria-label="LuasKart, home">
+  <a href="#home" class="absolute left-[var(--gutter)] top-[clamp(1rem,2.5vh,2rem)]" aria-label="LuasKart, home" data-home-logo>
     <img src="/images/luaskart-logo-280.webp" width="280" height="271" alt="" class="h-auto w-[clamp(4.5rem,7vw,6.75rem)] short:w-14" />
   </a>
 
@@ -17,3 +17,19 @@ import { hero } from '@/data/site';
     <a href="#karts" class="button type-label pointer-events-auto mt-(--gap-action)" data-hero-button>{hero.button}</a>
   </div>
 </section>
+<script is:inline>
+  // Tells the introduction where the emblem ends up. Runs before the emblem starts to move.
+  (() => {
+    const root = document.documentElement, home = document.querySelector('[data-home-logo] img');
+    if (!root.classList.contains('intro-on') || !home) return;
+    const place = () => {
+      const from = document.querySelector('[data-intro-logo]'), to = home.getBoundingClientRect();
+      if (!from) return removeEventListener('resize', place);
+      root.style.setProperty('--dock-x', to.left + to.width / 2 - root.clientWidth / 2 + 'px');
+      root.style.setProperty('--dock-y', to.top + to.height / 2 - innerHeight / 2 + 'px');
+      root.style.setProperty('--dock-scale', to.width / from.offsetWidth);
+    };
+    place();
+    addEventListener('resize', place);
+  })();
+</script>

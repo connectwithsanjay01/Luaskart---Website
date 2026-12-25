@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { reducedMotion } from '@/stage/capabilities';
+import { canDrive, smooth } from '@/stage/drive';
 import { attachSpin, setStage } from '@/stage/store';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -50,22 +51,31 @@ function playIntro() {
   const main = one('main')!;
   main.inert = true;
 
-  const finish = () => {
+  const playing = (selector: string, name: string) => one(selector)!.getAnimations().find((animation) => (animation as CSSAnimation).animationName === name);
+  const end = () => { root.classList.remove('docking'); intro.remove(); };
+  const finish = (skipped: boolean) => {
     if (!root.classList.contains('intro-on')) return;
     main.inert = false;
     try { sessionStorage.setItem('intro', 'seen'); } catch { /* Storage can be blocked. */ }
     intro.classList.add('is-leaving');
+    const docking = skipped ? null : playing('[data-intro-logo]', 'logo-dock');
+    if (docking) {
+      // The emblem is still on its way to the corner. The page's own copy takes over when it lands.
+      root.classList.add('docking');
+      docking.finished.then(end, end);
+    } else {
+      intro.classList.add('is-skipped');
+      setTimeout(end, 380);
+    }
     revealHero();
-    setTimeout(() => intro.remove(), 750);
   };
 
   // The movement itself is in global.css. It may already have ended if this script arrived late.
-  const logo = one('[data-intro-logo]')!;
-  const leaving = logo.getAnimations().find((animation) => (animation as CSSAnimation).animationName === 'logo-out');
-  if (leaving) leaving.finished.then(finish, finish);
-  else finish();
-  skip.addEventListener('click', finish);
-  addEventListener('keydown', (event) => { if (event.key === 'Escape') finish(); }, { once: true });
+  const leaving = playing('[data-intro-back]', 'back-out');
+  if (leaving) leaving.finished.then(() => finish(false), () => finish(true));
+  else finish(true);
+  skip.addEventListener('click', () => finish(true));
+  addEventListener('keydown', (event) => { if (event.key === 'Escape') finish(true); }, { once: true });
   skip.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
 }
 
@@ -87,8 +97,11 @@ function setUpReveals() {
       },
     });
   }
+  // The opening text leaves before the kart crosses to its lane.
+  if (canDrive()) gsap.fromTo('.hero-copy', { opacity: 1 }, { opacity: 0, ease: 'none', scrollTrigger: { trigger: '#home', start: '18% top', end: '46% top', scrub: true } });
   gsap.fromTo('[data-trophies]', { opacity: 0.45 }, { opacity: 0.95, ease: 'none', scrollTrigger: { trigger: '#achievements', start: 'top 70%', end: 'top 10%', scrub: true } });
-  gsap.fromTo('[data-drift]', { xPercent: 0 }, { xPercent: -26, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
+  const social = one('[data-social]');
+  if (social) ScrollTrigger.create({ trigger: social, start: 'top 78%', once: true, onEnter: () => social.classList.add('is-passing') });
 }
 
 /* ---------- Which 3D scene shows, and which section is current ---------- */
@@ -96,27 +109,40 @@ function trackScroll() {
   const [vision, achievements] = all('[data-cover]');
   const links = new Map(all<HTMLAnchorElement>('.site-nav a').map((link) => [link.hash.slice(1), link]));
   const sections = all('[data-section]');
+  const karts = one('[data-karts]')!;
+  const blackout = one('[data-blackout]')!;
+  const marker = one('[data-nav-marker]')!;
   let queued = false;
+  /** With 3D the track fades to black and the garage lights come up. Without it the next section is simply uncovered. */
+  const inGarage = () => {
+    const { top, bottom } = vision.getBoundingClientRect();
+    return canDrive() ? bottom < innerHeight * 0.92 : top <= 0;
+  };
   const update = () => {
     queued = false;
-    const covered = (element: HTMLElement) => element.getBoundingClientRect().top <= 0;
-    setStage({ scene: covered(achievements) ? 'none' : covered(vision) ? 'karts' : 'hero' });
-    if (vision.getBoundingClientRect().top < innerHeight * 0.9) setStage({ loadShowcase: true });
-
-    if (vision.getBoundingClientRect().bottom < innerHeight * 0.55) setStage({ uncovered: true });
+    const { top, bottom } = vision.getBoundingClientRect();
+    const garage = inGarage();
+    setStage({ scene: achievements.getBoundingClientRect().top <= 0 ? 'none' : garage ? 'karts' : 'hero' });
+    if (top < innerHeight * 0.9) setStage({ loadShowcase: true });
+    if (bottom < innerHeight * (canDrive() ? 0.92 : 0.55)) setStage({ uncovered: true });
+    karts.toggleAttribute('data-lit', garage);
+    blackout.style.opacity = String(!canDrive() || garage ? 0 : 1 - smooth(innerHeight * 0.95, innerHeight * 1.3, bottom));
 
     const line = innerHeight * 0.45;
     const atEnd = innerHeight + scrollY >= root.scrollHeight - 4;
-    const current = atEnd ? sections.at(-1) : sections.findLast((section) => section.getBoundingClientRect().top <= line);
+    let current = atEnd ? sections.at(-1) : sections.findLast((section) => section.getBoundingClientRect().top <= line);
+    // Once the garage is lit, that is where the reader is.
+    if (garage && canDrive() && current === vision) current = one('#karts')!;
     links.forEach((link, id) => {
-      if (id === current?.id) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
+      if (id !== current?.id) return link.removeAttribute('aria-current');
+      link.setAttribute('aria-current', 'true');
+      marker.style.transform = `translateX(${link.offsetLeft + link.offsetWidth * 0.18}px) scaleX(${link.offsetWidth * 0.64})`;
     });
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   // The showcase sits beneath its neighbours while they slide over it. Focus must never land on a covered kart.
   one('[data-karts]')?.addEventListener('focusin', () => {
-    const covered = vision.getBoundingClientRect().bottom > 1 || achievements.getBoundingClientRect().top < innerHeight - 1;
+    const covered = (canDrive() ? !inGarage() : vision.getBoundingClientRect().bottom > 1) || achievements.getBoundingClientRect().top < innerHeight - 1;
     if (covered) one('#karts')?.scrollIntoView();
   });
   addEventListener('scroll', queue, { passive: true });

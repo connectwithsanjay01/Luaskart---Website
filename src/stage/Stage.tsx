@@ -3,7 +3,11 @@ import { detectTier } from './capabilities';
 import { setStage, useStage } from './store';
 
 const StageCanvas = lazy(() => import('./StageCanvas'));
-const show = (value: 'live' | 'static') => { document.documentElement.dataset.stage = value; };
+const show = (value: 'live' | 'static') => {
+  document.documentElement.dataset.stage = value;
+  // Without 3D there is nothing to drive, so the road becomes a still picture.
+  if (value === 'static') document.documentElement.classList.remove('drive');
+};
 
 /** Any 3D failure leaves the page on its still images. */
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {

@@ -1,13 +1,18 @@
 ---
 import { statements } from '@/data/site';
 ---
-<section id="vision" data-section data-cover aria-label="Vision and Mission" class="relative z-20 min-h-[125svh] bg-asphalt px-[var(--gutter)] py-[clamp(5rem,14svh,9rem)] pb-[calc(var(--nav)+clamp(5rem,14svh,9rem))]">
-  <div class="mx-auto grid max-w-[88rem] gap-y-[clamp(5rem,14svh,10rem)] lg:grid-cols-12 lg:gap-y-0">
-    {statements.map(({ title, text }, i) => (
-      <div class:list={['grid-slot', i === 0 ? 'lg:col-span-7 lg:col-start-1' : 'lg:col-span-7 lg:col-start-6 lg:mt-[clamp(4rem,14svh,9rem)]']}>
-        <h2 class="type-title" data-reveal="letters">{title}</h2>
-        <p class="type-lead mt-(--gap-text) max-w-[44ch] text-chalk" data-reveal="words">{text.split(/(\S+-\S+)/).map((part, n) => (n % 2 ? <span class="min-[24rem]:inline-block">{part}</span> : part))}</p>
+{/* The two statements lie on the track, seen from straight above. In 3D the hero kart drives past them with the page.
+    Without 3D, or with reduced motion, the same road is a still picture with the kart parked in each box. */}
+<section id="vision" data-section data-cover aria-label="Vision and Mission" class="road relative z-20">
+  {statements.map(({ title, text }) => (
+    <div class="road-lane">
+      <div class="road-slot" data-road-slot>
+        <img src="/images/kart-above.webp" width="640" height="960" alt="" loading="lazy" class="road-still" />
       </div>
-    ))}
-  </div>
+      <div class="road-text" data-road-text>
+        <h2 class="type-display" data-reveal="letters">{title}</h2>
+        <p class="type-statement mt-(--gap-text) max-w-[36ch] text-chalk" data-reveal="words">{text.split(/(\S+-\S+)/).map((part, n) => (n % 2 ? <span class="min-[24rem]:inline-block">{part}</span> : part))}</p>
+      </div>
+    </div>
+  ))}
 </section>

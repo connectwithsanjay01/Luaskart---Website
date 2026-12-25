@@ -3,10 +3,8 @@
 
 @theme {
   --color-pit: #0a0a0b;
-  --color-asphalt: #161617;
   --color-livery: #e8c400;
   --color-emblem: #c9a25a;
-  --color-signal: #d7261e;
   --color-chalk: #f2efe8;
   --color-grit: #b3b0a8;
   /* Text styles come only from type.css, so Tailwind's own sizes, weights and families are switched off. */
@@ -16,6 +14,7 @@
 }
 
 @custom-variant wide (@media (min-aspect-ratio: 21/20));
+@custom-variant max-wide (@media not all and (min-aspect-ratio: 21/20));
 /* Wide enough for the hero text to sit beside the kart instead of above it. */
 @custom-variant beside (@media (min-aspect-ratio: 5/4));
 /* Phones held sideways. */
@@ -25,6 +24,7 @@
 
 html { background: var(--color-pit); scrollbar-color: #4a463c var(--color-pit); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .nav-marker, .social-link::before, .social-link > * { transition-duration: 0.01s; } }
 
 body { color: var(--color-chalk); overflow-x: clip; }
 
@@ -73,62 +73,222 @@ body { color: var(--color-chalk); overflow-x: clip; }
 @media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .hero-copy, [data-stage='static'] .hero-copy { --shade: 0.6; } }
 
 .button {
-  text-shadow: none;
+  text-shadow: none; position: relative; isolation: isolate;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.75rem 1.9rem;
   background: var(--color-livery); color: var(--color-pit);
-  clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); transition: background-color 0.2s;
+  clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%);
 }
-.button:hover { background: #ffdc1f; }
-.button:focus-visible { outline: none; background: var(--color-chalk); box-shadow: inset 0 0 0 3px var(--color-pit); }
+/* A light plate drives in from the left, the same movement as the social links. */
+.button::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 -1rem; background: var(--color-chalk); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%);
+  transform: translateX(-102%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.button:is(:focus-visible, :active)::before { transform: none; }
+@media (hover: hover) { .button:hover::before { transform: none; } .button:hover { color: var(--color-pit); } }
+.button { transition: color 0.15s 0.04s; }
+.button:is(:focus-visible, :active) { color: var(--color-pit); }
+.button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-pit); }
 
-/* ---------- Vision and Mission: two slots on a starting grid ---------- */
-.grid-slot { position: relative; padding: clamp(1.75rem, 3vw, 3rem) clamp(1.25rem, 2.6vw, 2.75rem) 0; }
-.grid-slot::before {
-  content: ''; position: absolute; inset: 0 0 auto; height: clamp(3.5rem, 7vw, 6.5rem);
-  border: solid rgb(242 239 232 / 0.78); border-width: 7px 7px 0;
-  -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent);
+/* ---------- Vision and Mission: the track from above ---------- */
+@property --kerb { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.road {
+  /* Pixels per metre of road when the picture is used, and the strip of kerb left showing on the right. */
+  --metre: min(34svh, 22vw); --kerb: clamp(2.75rem, 1.6rem + 5.6vw, 9rem);
+  pointer-events: none;
+  background:
+    linear-gradient(transparent 78%, var(--color-pit)),
+    linear-gradient(90deg, rgb(10 10 11 / 0.35), transparent 40%),
+    linear-gradient(#5e5347, #46474d) , url('/images/road.webp') repeat-y;
+  background-blend-mode: normal, normal, multiply, normal;
+  background-size: auto, auto, auto, calc(var(--metre) * 9) auto;
+  background-position: 0 0, 0 0, 0 0, right calc(var(--kerb) - var(--metre) * 1.06) top 0;
+  padding-bottom: 14svh;
+}
+.drive .road { background: none; padding-bottom: 105svh; }
+.road-lane { display: grid; align-content: center; gap: clamp(1.5rem, 4svh, 3rem); min-height: 100svh; padding: 8svh calc(var(--kerb) + 0.75rem) 0 var(--gutter); }
+.road-slot { position: relative; height: min(62svh, 128vw); }
+.road-lane:nth-child(2) .road-slot { display: none; }
+.road-lane:nth-child(2) { align-content: start; min-height: 0; }
+.road-text { pointer-events: auto; }
+.road-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.drive .road-still { visibility: hidden; }
+@media (min-width: 48rem), (min-width: 36rem) and (min-aspect-ratio: 21/20) {
+  .road { --metre: min(33svh, 21vw); }
+  .drive .road { padding-bottom: 55svh; }
+  .road-lane, .road-lane:nth-child(2) { grid-template-columns: 5fr 7fr; align-items: center; min-height: 100svh; gap: clamp(1.5rem, 5vw, 6rem); padding-block: 0; padding-right: calc(var(--kerb) + 1.5rem); }
+  .road-lane:nth-child(2) { grid-template-columns: 7fr 5fr; align-content: center; }
+  .road-slot, .road-lane:nth-child(2) .road-slot { display: block; height: min(76svh, 52vw); }
+  .road-lane:nth-child(2) .road-slot { order: 2; }
 }
 
-/* ---------- Kart showcase ---------- */
-.kart-slot { cursor: pointer; }
-.kart-name { position: relative; display: inline-block; padding-bottom: 0.4rem; }
+/* On a phone held sideways the navigation takes a fifth of the height, so the kart parks above it. */
+@media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
+  .road-lane, .road-lane:nth-child(2) { padding-bottom: 17svh; }
+  .road-slot, .road-lane:nth-child(2) .road-slot { height: 70svh; }
+}
+
+/* The light goes out over the track, then comes up in the garage. */
+.blackout { position: absolute; inset: 0; background: var(--color-pit); opacity: 0; }
+.drive [data-karts]:not([data-lit]) [data-kart-stage] { opacity: 0; }
+.drive [data-karts][data-lit] [data-kart-stage] { transition: opacity 0.7s 0.35s; }
+
+/* ---------- Kart showcase: three bays in the garage ---------- */
+/* The picture includes the lit floor around the kart: 2.7 m across, where the live kart is given 1.98 m. */
+.kart-still { transform: scale(1.364); }
+.kart-grid { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.kart-slot { display: flex; flex-direction: column; width: 100%; height: 100%; cursor: pointer; text-align: left; }
+.kart-space { position: relative; display: block; flex: 1; min-height: 0; }
+.kart-place { position: absolute; inset: -6% 0 7%; }
+li:last-child .kart-place { inset: -12% 0 13%; }
+/* Names stay above the floor in the pictures. */
+.kart-name { position: relative; z-index: 1; align-self: flex-start; padding-block: 0.25rem 0.5rem; }
 .kart-name::after {
   content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--color-livery);
-  transform: scaleX(0); transform-origin: left; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: scaleX(0.16); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .kart-slot:is(:hover, :focus-visible) .kart-name::after { transform: scaleX(1); }
 .kart-slot:focus-visible { outline-offset: -6px; }
 .spinner { touch-action: pan-y; cursor: grab; }
 .spinner:active { cursor: grabbing; }
 
-/* ---------- Trophy photograph ---------- */
-.trophies {
-  position: absolute; inset: 0 0 auto; height: 24rem; background: url('/images/trophies-900.webp') 46% 70% / auto 128%;
-  -webkit-mask: linear-gradient(#000 45%, transparent 96%); mask: linear-gradient(#000 45%, transparent 96%);
+.kart-detail { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.5rem; }
+.kart-facts { margin-top: var(--gap-text); }
+.kart-fact {
+  display: grid; grid-template-columns: 5.5rem 1fr; align-items: baseline; gap: 0.75rem; width: 100%; min-height: 2.875rem; padding-block: 0.6rem;
+  text-align: left; border-top: 1px solid rgb(242 239 232 / 0.2); transition: border-color 0.2s;
 }
+.kart-facts li:last-child .kart-fact { border-bottom: 1px solid rgb(242 239 232 / 0.2); }
+button.kart-fact { cursor: pointer; }
+.kart-fact-name { transition: color 0.2s; }
+button.kart-fact:is(:hover, [aria-pressed='true']) .kart-fact-name { color: var(--color-livery); }
+.kart-fact:focus-visible { outline-offset: 0; }
+
+/* The line that ties a detail to the part it describes. */
+.leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--color-livery); stroke-width: 2; opacity: 0; }
+.leader[data-on='true'] { opacity: 1; }
+.leader circle:last-child { fill: var(--color-livery); stroke: none; }
+.leader[data-on='true'] path { animation: draw-line 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes draw-line { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 0; } }
+
+@media (min-aspect-ratio: 21/20) {
+  .kart-grid { grid-template: 1fr / repeat(3, 1fr); }
+  .kart-slot { justify-content: flex-end; }
+  .kart-space { flex: none; height: min(58svh, 27vw); }
+  .kart-place, li:last-child .kart-place { inset: 0 -8% -2%; }
+  /* Without the lights overhead the karts take the middle of the screen. */
+  [data-stage='static'] .kart-slot { justify-content: center; }
+  .kart-name { margin-top: 2svh; }
+  /* Set like a starting grid: the middle kart stands one place further back. */
+  li:nth-child(2) .kart-slot { padding-bottom: 13svh; }
+  li:nth-child(2) .kart-place { inset: 0 0 -2%; }
+  li:nth-child(2) .kart-name { align-self: center; }
+  li:nth-child(3) .kart-name { align-self: flex-end; }
+  li:nth-child(2) .kart-name::after { transform-origin: center; }
+  li:nth-child(3) .kart-name::after { transform-origin: right; }
+  .kart-detail { grid-template: 1fr / 1.5fr 1fr; align-items: center; gap: clamp(1rem, 3vw, 3.5rem); }
+  .kart-detail .spinner { margin-left: calc(-0.6 * var(--gutter)); }
+}
+@media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
+  .kart-detail { grid-template-columns: 1fr 1fr; }
+  .kart-fact { min-height: 1.75rem; padding-block: 0.2rem; }
+  .back { position: absolute; top: 0.75rem; }
+}
+
+/* ---------- Achievements: a results sheet beside the lit trophies ---------- */
+.results-sheet { position: relative; padding: 0 var(--gutter) calc(var(--nav) + 4rem); }
+.results-event { margin-top: var(--gap-group); }
+.results-event ul { margin-top: 0.75rem; }
+.results-event li {
+  display: grid; grid-template-columns: 8.75rem 1fr; align-items: baseline; gap: 0.75rem; padding-block: 0.6rem;
+  border-top: 1px solid rgb(242 239 232 / 0.18);
+}
+.results-event li:last-child { border-bottom: 1px solid rgb(242 239 232 / 0.18); }
+.rank { color: var(--color-emblem); }
+.rank-first { color: var(--color-livery); }
+
+.trophies { position: relative; height: clamp(19rem, 92vw, 36rem); overflow: hidden; }
+.trophies div {
+  --photo: url('/images/trophies-900.webp');
+  position: absolute; inset: 0; background: var(--photo) 47.5% 78% / auto 124% no-repeat;
+}
+/* Dark fades at the sides. They match the page exactly. */
+.trophies div::before, .trophies div::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 14%; background: url('/images/fade.webp') 0 0 / 100% 100%; }
+.trophies div::after { inset: 0 0 0 auto; transform: scaleX(-1); }
+@media (min-width: 40rem) { .trophies div { --photo: url('/images/trophies-1600.webp'); background-size: auto 112%; } }
 @media (min-width: 64rem) {
-  .trophies {
-    inset: 0 0 0 44%; height: auto; background: url('/images/trophies-1600.webp') 58% 60% / auto min(112%, 62rem); background-repeat: no-repeat;
-    -webkit-mask: linear-gradient(90deg, transparent 2%, rgb(0 0 0 / 0.4) 26%, #000 52%, #000 86%, rgb(0 0 0 / 0.35)), linear-gradient(transparent 4%, #000 28%, #000 70%, transparent 92%);
-    -webkit-mask-composite: source-in; mask-composite: intersect;
+  .results-event { display: grid; grid-template-columns: clamp(9.75rem, 13vw, 14rem) 1fr; align-items: baseline; }
+  .results-event ul { margin-top: 0; }
+}
+@media (min-width: 64rem), (min-width: 40rem) and (max-height: 30rem) {
+  .results-sheet { width: min(58%, 66rem); padding-top: clamp(2.5rem, 11svh, 7rem); padding-right: 0; }
+  .trophies { position: absolute; inset: 0; height: auto; overflow: visible; }
+  /* The tallest cup always stands just right of the results. It is 0.822 of the picture's height from its left edge. */
+  .trophies div {
+    --tall: max(114svh, 60vw);
+    position: sticky; inset: auto; top: 0; height: 100svh; margin-left: 57%;
+    background-size: auto var(--tall); background-position: calc(8vw - 0.822 * var(--tall)) 64%;
   }
+  .trophies div::after { content: none; }
 }
 
-/* ---------- Kerb: the painted edge of the track ---------- */
-.kerb { height: 14px; background: repeating-linear-gradient(90deg, var(--color-signal) 0 5.5rem, var(--color-chalk) 5.5rem 11rem); }
+/* ---------- Footer: the kart's yellow livery ---------- */
+.ending {
+  --step: clamp(1.75rem, 4vw, 4rem);
+  position: relative; background: var(--color-livery); color: var(--color-pit); margin-top: calc(-1 * var(--step));
+  /* The same slant as the buttons, cut into the top edge. */
+  clip-path: polygon(0 var(--step), 46% var(--step), calc(46% + var(--step) * 0.27) 0, 100% 0, 100% 100%, 0 100%);
+  padding: calc(var(--step) + clamp(3rem, 9svh, 6.5rem)) var(--gutter) calc(var(--nav) + 1.25rem);
+}
+.ending ::selection { background: var(--color-pit); color: var(--color-livery); }
+.ending :focus-visible { outline-color: var(--color-pit); }
+.ending-grid { display: grid; gap: clamp(2.5rem, 6vw, 5rem); }
+.ending-grid > * { min-width: 0; }
+.button-dark { background: var(--color-pit); }
+.button-dark:not(:hover, :focus-visible, :active) { color: var(--color-livery); }
+@media (hover: none) { .button-dark:hover:not(:focus-visible, :active) { color: var(--color-livery); } }
 
-.footer-word { font: 800 clamp(4.5rem, 13vw, 13rem) / 0.9 var(--font-display); color: #232325; }
-.footer-word::before { content: attr(data-word); }
+.social-link {
+  position: relative; display: flex; align-items: center; gap: clamp(0.9rem, 1.6vw, 1.5rem); min-height: clamp(4.25rem, 11svh, 6.75rem);
+  border-top: 2px solid var(--color-pit); overflow: hidden;
+}
+.social li:last-child .social-link { border-bottom: 2px solid var(--color-pit); }
+/* A black plate drives across the row, carrying the account name in behind it. */
+.social-link::before {
+  content: ''; position: absolute; inset: -1px -3rem; background: var(--color-pit); clip-path: polygon(0 0, 100% 0, calc(100% - 2.2rem) 100%, 0 100%);
+  transform: translateX(-104%); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.social-link > :not(.sr-only) { position: relative; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s 0.04s; }
+.social-link svg { flex: none; width: clamp(1.6rem, 2.4vw, 2.25rem); height: auto; }
+.social-handle { margin-left: auto; white-space: nowrap; }
+@media (max-width: 30rem) { .social-handle { font-size: var(--size-caption); } }
+@media (max-width: 23rem) { .social-handle { display: none; } }
+.social-link:is(:focus-visible, :active)::before { transform: none; }
+.social-link:is(:focus-visible, :active) > * { color: var(--color-livery); }
+.social-link:focus-visible { outline-offset: -5px; outline-color: var(--color-livery); }
+@media (hover: hover) {
+  .social-link:hover::before { transform: none; }
+  .social-link:hover > * { color: var(--color-livery); }
+  .social-link:hover :is(svg, .social-name) { transform: translateX(1rem); }
+  .social-link:hover .social-handle { transform: translateX(-1rem); }
+}
+/* On arrival each plate passes once, one row after another. Touch screens see the movement here. */
+.social.is-passing .social-link::before { animation: pass 1s calc(var(--row) * 0.11s) cubic-bezier(0.65, 0, 0.35, 1); }
+@keyframes pass {
+  from { transform: translateX(-104%); clip-path: polygon(70% 0, 100% 0, calc(100% - 2.2rem) 100%, calc(70% - 2.2rem) 100%); }
+  to { transform: translateX(104%); clip-path: polygon(70% 0, 100% 0, calc(100% - 2.2rem) 100%, calc(70% - 2.2rem) 100%); }
+}
+
+@media (min-width: 64rem) { .ending-grid { grid-template-columns: 5fr 7fr; align-items: end; } }
 
 /* ---------- Section navigation ---------- */
-.nav-link { position: relative; color: var(--color-grit); transition: color 0.2s; }
+.skip-link { position: fixed; z-index: 60; left: 1rem; top: 1rem; padding: 1rem; background: var(--color-livery); color: var(--color-pit); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+@media (min-width: 40rem) { .site-nav { clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); } }
+.nav-link { color: var(--color-grit); transition: color 0.2s; }
 .nav-link:hover, .nav-link[aria-current] { color: var(--color-chalk); }
-.nav-link::before {
-  content: ''; position: absolute; inset: 0 18% auto; height: 3px; background: var(--color-livery);
-  transform: scaleX(0); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.nav-link[aria-current]::before { transform: scaleX(1); }
-.nav-link:focus-visible { outline-offset: -4px; }
+.nav-link:focus-visible { outline-offset: -5px; }
+/* One marker slides to the current section, so the move itself shows where you went. */
+.nav-marker { position: absolute; left: 0; top: 0; width: 1px; height: 3px; background: var(--color-livery); transform: scaleX(0); transform-origin: left; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* ---------- Logo introduction ----------
    Only transforms and opacity move, so the browser can run it separately from the main thread.
@@ -136,10 +296,14 @@ body { color: var(--color-chalk); overflow-x: clip; }
 .intro { display: none; }
 .intro-on { overflow: hidden; }
 .intro-on .intro, .intro.is-leaving { display: grid; }
-.intro.is-leaving { opacity: 0; transition: opacity 0.7s ease-in-out; pointer-events: none; }
+.intro.is-leaving { pointer-events: none; }
+.intro.is-leaving button { visibility: hidden; }
+.intro.is-skipped { opacity: 0; transition: opacity 0.35s ease-out; }
+.intro-back { position: absolute; inset: 0; background: var(--color-pit); animation: back-out 0.7s 1.9s ease-in-out forwards; }
+.intro-room { perspective: 900px; }
 .intro-logo {
   position: relative; width: min(74vw, 25rem, 58svh); aspect-ratio: 1078 / 1045;
-  animation: logo-in 1.3s 0.05s cubic-bezier(0.16, 0.8, 0.24, 1) both, logo-out 0.5s 2.05s ease-in forwards;
+  animation: logo-in 1.3s 0.05s cubic-bezier(0.16, 0.8, 0.24, 1) both, logo-dock 1.05s 1.9s cubic-bezier(0.7, 0, 0.16, 1) forwards;
 }
 .intro-logo img { width: 100%; height: 100%; }
 .intro-shine {
@@ -148,16 +312,11 @@ body { color: var(--color-chalk); overflow-x: clip; }
 }
 .intro-shine::before {
   content: ''; position: absolute; inset: -10% auto -10% 0; width: 55%; transform: translateX(-130%) skewX(-16deg);
-  background: linear-gradient(90deg, transparent, rgb(255 244 214), transparent); animation: shine 1.15s 0.6s ease-in-out both;
-}
-.intro-horizon {
-  position: absolute; left: 0; right: 0; top: 50%; height: 34vh; margin-top: -17vh; opacity: 0;
-  background: radial-gradient(50% 50% at 50% 50%, rgb(255 170 70 / 0.5), rgb(255 140 40 / 0.12) 45%, transparent 70%);
-  animation: horizon 0.85s 1.6s ease-in forwards;
+  background: linear-gradient(90deg, transparent, rgb(255 244 214), transparent); animation: shine 1.05s 0.6s ease-in-out both;
 }
 @keyframes logo-in { from { opacity: 0; transform: translateZ(-160px) rotateY(-24deg) rotateX(9deg); } to { opacity: 1; transform: none; } }
-@keyframes logo-out { to { opacity: 0; transform: translateZ(140px); } }
+@keyframes logo-dock { to { transform: translate(var(--dock-x, 0), var(--dock-y, 0)) scale(var(--dock-scale, 1)); } }
+@keyframes back-out { to { opacity: 0; } }
 @keyframes shine { to { transform: translateX(260%) skewX(-16deg); } }
-@keyframes horizon { from { opacity: 0; transform: scaleX(0.1); } to { opacity: 1; transform: scaleX(1.2); } }
 /* The class is only added when scripts run, so the text can never stay hidden without them. */
-.intro-on .hero-copy, .intro-on .site-nav { visibility: hidden; }
+.intro-on .hero-copy, .intro-on .site-nav, .intro-on [data-home-logo], .docking [data-home-logo] { visibility: hidden; }

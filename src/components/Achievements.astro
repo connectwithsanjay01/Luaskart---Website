@@ -1,17 +1,18 @@
 ---
 import { achievements } from '@/data/achievements';
 ---
-<section id="achievements" data-section data-cover aria-labelledby="achievements-title" class="relative z-20 -mt-[100svh] min-h-[115svh] overflow-hidden bg-pit px-[var(--gutter)] pb-[calc(var(--nav)+4rem)] pt-[17rem] lg:pt-[clamp(4rem,12svh,8rem)]">
-  <div class="trophies" role="img" aria-label="Trophies and award plaques arranged on a wooden table" data-trophies></div>
-  <div class="relative lg:w-[min(56%,54rem)]">
+<section id="achievements" data-section data-cover aria-labelledby="achievements-title" class="results relative z-20 -mt-[100svh] min-h-[115svh] bg-pit">
+  <div class="trophies" role="img" aria-label="Trophies and award plaques arranged on a wooden table" data-trophies><div></div></div>
+  <div class="results-sheet">
     <h2 id="achievements-title" class="type-title" data-reveal="letters">Achievements</h2>
     {achievements.map(({ event, year, results }) => (
-      <article class="mt-(--gap-group)">
-        <h3 class="type-heading text-livery">{event} {year}</h3>
-        <ul class="type-body mt-(--gap-text) grid gap-x-8 gap-y-2 text-chalk sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]" data-reveal="list">
+      <article class="results-event">
+        <h3 class="type-heading">{event} {year}</h3>
+        <ul class="type-body" data-reveal="list">
           {results.map((result) => {
             const [rank, award] = result.split(' – ');
-            return <li><strong class="type-label rank">{rank}</strong> – {award}</li>;
+            {/* The dash is read aloud and copied, while the columns do its job on screen. */}
+            return <li><strong class:list={['type-label rank', rank.startsWith('AIR') && 'rank-first']}>{rank}</strong><span class="sr-only"> – </span><span>{award}</span></li>;
           })}
         </ul>
       </article>

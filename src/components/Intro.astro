@@ -1,9 +1,10 @@
 ---
 import { site } from '@/data/site';
 ---
-<div class="intro fixed inset-0 z-50 place-items-center bg-pit" data-intro role="dialog" aria-label={`${site.name} introduction`}>
-  <div class="intro-horizon"></div>
-  <div style="perspective: 900px">
+{/* The emblem arrives, catches the light, then travels to its place in the page while the track appears behind it. */}
+<div class="intro fixed inset-0 z-50 place-items-center" data-intro role="dialog" aria-label={`${site.name} introduction`}>
+  <div class="intro-back" data-intro-back></div>
+  <div class="intro-room">
     <div class="intro-logo" data-intro-logo>
       <img src="/images/luaskart-logo-900.webp" width="1078" height="1045" alt="LuasKart" fetchpriority="high" />
       <div class="intro-shine"></div>
