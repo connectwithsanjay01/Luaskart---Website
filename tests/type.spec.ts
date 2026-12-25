@@ -18,13 +18,13 @@ const textStyles = (page: Page) => page.evaluate(() => {
 });
 
 for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 860 }, tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } })) {
-  test(`text on ${name} uses only the six sizes and three weights`, async ({ page }) => {
+  test(`text on ${name} uses only the seven sizes and three weights`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto(`${STILL}#karts`);
     const overview = await textStyles(page);
     await page.getByRole('button', { name: /Junior GoKart/ }).click();
     const detail = await textStyles(page);
-    expect(new Set([...overview.sizes, ...detail.sizes]).size).toBeLessThanOrEqual(6);
+    expect(new Set([...overview.sizes, ...detail.sizes]).size).toBeLessThanOrEqual(7);
     expect(overview.families).toEqual(['Anek Display', 'Anek Text']);
     expect(overview.weights).toEqual(['400', '600', '800']);
     // Nothing on the page is too small to read comfortably.

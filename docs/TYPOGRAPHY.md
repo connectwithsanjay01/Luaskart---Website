@@ -12,7 +12,8 @@ All styles live in `src/styles/type.css`. Tailwind's own text sizes, weights and
 | `type-display` | Hero headline, 404 | 41 | 56 | 59 | 1.06 | -0.016em |
 | `type-title` | Section titles, opened kart | 30 | 39 | 51 | 1.08 | -0.012em |
 | `type-heading` | Kart names, events | 20 | 22 | 25 | 1.2 | -0.004em |
-| `type-lead` | Hero text, Vision, Mission | 19 | 21 | 24 | 1.5 | 0 |
+| `type-statement` | Vision, Mission | 21 | 26 | 33 | 1.36 | 0 |
+| `type-lead` | Hero text, email address | 19 | 21 | 24 | 1.5 | 0 |
 | `type-body` | Descriptions, results | 17 | 17 | 18 | 1.55 | 0 |
 | `type-label` | Buttons, links, detail labels (body size, weight 600) | 17 | 17 | 18 | 1.25 | 0 |
 | `type-caption` | Navigation, credit | 14 | 15 | 15 | 1.35 | 0.005em |

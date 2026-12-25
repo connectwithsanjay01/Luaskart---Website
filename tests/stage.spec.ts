@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 const live = (page: Page) => page.waitForSelector('html[data-stage="live"]', { timeout: 30_000 });
 const jump = (page: Page, selector: string) => page.evaluate((s) => {
@@ -17,6 +18,7 @@ test('introduction plays once, then hands over to the hero', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: /introduction/ })).toBeVisible();
   await expect(page.locator('h1')).toBeVisible({ timeout: 6000 });
   await expect(page.locator('[data-intro]')).toHaveCount(0);
+  await expect(page.locator('[data-home-logo]')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('dialog', { name: /introduction/ })).toBeHidden();
 });
@@ -76,6 +78,52 @@ test('a failed model download leaves a still image in place', async ({ page }) =
   await live(page);
   await expect(page.locator('.kart-still').first()).toHaveCSS('opacity', '1');
   await expect(page.getByRole('button', { name: /Junior GoKart/ })).toBeVisible();
+});
+
+test('scrolling drives the kart past Vision and Mission into the garage', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('intro', 'seen'));
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.goto('/?quality=light');
+  await live(page);
+  const html = page.locator('html');
+  const nav = page.getByRole('navigation', { name: 'Page sections' });
+  await expect(html).toHaveClass(/drive/);
+  await expect(page.locator('#vision .road-still').first()).toBeHidden();
+
+  // The text must stay readable over the moving road and must never touch the kart.
+  for (const lane of [0, 1]) {
+    await page.evaluate((index) => {
+      document.documentElement.style.scrollBehavior = 'auto';
+      document.querySelectorAll('[data-road-text]')[index].scrollIntoView({ block: 'center' });
+    }, lane);
+    await expect(nav.locator('[aria-current]')).toHaveText('Vision');
+    await expect(page.locator('[data-road-text] p').nth(lane)).toBeVisible();
+    await page.waitForTimeout(1800);
+    const box = (await page.locator('[data-road-text]').nth(lane).boundingBox())!;
+    const style = await page.addStyleTag({ content: '[data-road-text] { opacity: 0 !important; }' });
+    const { data } = await sharp(await page.screenshot({ clip: box })).greyscale().raw().toBuffer({ resolveWithObject: true });
+    await style.evaluate((node) => (node as HTMLElement).remove());
+    expect([...data].sort((a, b) => a - b)[Math.floor(data.length * 0.99)]).toBeLessThan(110);
+  }
+
+  await jump(page, '#karts');
+  await expect(page.locator('[data-karts]')).toHaveAttribute('data-lit', '');
+  await expect(nav.locator('[aria-current]')).toHaveText('Karts');
+});
+
+test('a detail in the text points to that part of the kart', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.goto('/?quality=light#karts');
+  await expect(page.locator('.kart-still[data-ready="true"]')).toHaveCount(3, { timeout: 20_000 });
+  await page.getByRole('button', { name: /Standard Double Seater/ }).click();
+  const wheels = page.getByRole('button', { name: /^Wheels/ });
+  await wheels.click();
+  await expect(wheels).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.leader')).toHaveAttribute('data-on', 'true');
+  await expect(page.locator('[data-leader]')).toHaveAttribute('d', /^M/);
+  await wheels.press('Enter');
+  await expect(page.locator('.leader')).not.toHaveAttribute('data-on', 'true');
 });
 
 test('losing the graphics context falls back, and recovery resumes', async ({ page }) => {

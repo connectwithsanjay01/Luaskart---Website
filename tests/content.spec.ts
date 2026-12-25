@@ -18,7 +18,7 @@ test('sections appear in the agreed order with the approved text', async ({ page
 
 test('shows exactly the twelve confirmed results', async ({ page }) => {
   await page.goto(STILL);
-  const shown = await page.locator('#achievements li').allInnerTexts();
+  const shown = await page.locator('#achievements li').allTextContents();
   expect(shown).toEqual(achievements.flatMap((group) => group.results));
   expect(shown).toHaveLength(12);
   await expect(page.locator('#achievements h3')).toHaveText(['AIMS 2026', 'GKDC 2026', 'GKDC 2025']);

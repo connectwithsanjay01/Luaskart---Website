@@ -25,13 +25,16 @@ Source files are kept outside version control. Only optimised web copies are com
 | `luaskart-logo-*.webp` | Official logo, trimmed and resized only |
 | `track*.webp`, `track-light.hdr` | Circuit panorama and its lighting |
 | `hero-track-*.webp` | Hero background while the 3D scene loads |
+| `road.webp`, `road-grain.webp` | The same circuit seen from straight above: 9 m of road and kerb that repeats along its length, and its fine texture |
 | `hero-*.webp`, `kart-*.webp` | Still images for devices without 3D |
-| `trophies-*.webp` | Achievements background |
+| `kart-above.webp` | The hero kart from above, cut out with its shadow |
+| `trophies-*.webp` | Trophy photo. Each trophy is outlined by hand and keeps its colours, and the room behind falls into darkness |
+| `fade.webp` | Dark fade at the sides of the trophy photo |
 
 ## Recreating them
 
 1. Put the originals in the folders listed in `scripts/paths.mjs`, or set `MODEL_SOURCE_DIR`, `RESOURCE_SOURCE_DIR` and `ENVIRONMENT_SOURCE_DIR`.
-2. Run `npm run assets`.
-3. If the 3D scene changed, run `npm run dev` and then `node scripts/capture-stills.mjs`.
+2. Run `npm run assets`. To redo only some images, name them: `node scripts/optimize-images.mjs road trophies`.
+3. If the 3D scene changed, run `npm run dev` and then `node scripts/capture-stills.mjs`. It also accepts names: `hero`, `karts`, `above`.
 
 Use lowercase names with hyphens. When replacing a model or image, visitors may see the old one for up to a day because of caching.
