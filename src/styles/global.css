@@ -1,13 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/instrument-sans/wght.css';
-
-@font-face {
-  font-family: 'Saira Race';
-  src: url('/fonts/saira-race.woff2') format('woff2');
-  font-weight: 500 800;
-  font-style: italic;
-  font-display: swap;
-}
+@import './type.css';
 
 @theme {
   --color-pit: #0a0a0b;
@@ -17,8 +9,8 @@
   --color-signal: #d7261e;
   --color-chalk: #f2efe8;
   --color-grit: #b3b0a8;
-  --font-race: 'Saira Race', 'Arial Narrow', sans-serif;
-  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  /* Text styles come only from type.css, so Tailwind's own sizes, weights and families are switched off. */
+  --text-*: initial; --font-*: initial; --font-weight-*: initial; --leading-*: initial; --tracking-*: initial;
   /* Tall windows stack the text above the kart. */
   --breakpoint-sm: 40rem;
 }
@@ -27,15 +19,12 @@
 /* Phones held sideways. */
 @custom-variant short (@media (max-height: 30rem) and (min-aspect-ratio: 21/20));
 
-:root { color-scheme: dark; --gutter: clamp(1.25rem, 5vw, 5.5rem); --nav: 4.75rem; }
+:root { color-scheme: dark; --gutter: clamp(min(1.25rem, 6.25vw), 5vw, 5.5rem); --nav: 4.75rem; }
 
 html { background: var(--color-pit); scrollbar-color: #4a463c var(--color-pit); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
-body { font-family: var(--font-sans); color: var(--color-chalk); overflow-x: clip; -webkit-font-smoothing: antialiased; }
-
-h1, h2, h3, .race { font-family: var(--font-race); font-style: italic; font-weight: 700; line-height: 0.95; }
-h1, h2, h3 { text-wrap: balance; }
+body { color: var(--color-chalk); overflow-x: clip; }
 
 :focus-visible { outline: 3px solid var(--color-livery); outline-offset: 4px; }
 ::selection { background: var(--color-livery); color: var(--color-pit); }
@@ -61,7 +50,7 @@ h1, h2, h3 { text-wrap: balance; }
 .button {
   text-shadow: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.75rem 1.9rem;
-  background: var(--color-livery); color: var(--color-pit); font-weight: 650; font-size: 1.0625rem;
+  background: var(--color-livery); color: var(--color-pit);
   clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); transition: background-color 0.2s;
 }
 .button:hover { background: #ffdc1f; }
@@ -94,7 +83,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 @media (min-width: 64rem) {
   .trophies {
-    inset: 0 0 0 38%; height: auto; background: url('/images/trophies-1600.webp') 58% 60% / auto min(112%, 62rem); background-repeat: no-repeat;
+    inset: 0 0 0 44%; height: auto; background: url('/images/trophies-1600.webp') 58% 60% / auto min(112%, 62rem); background-repeat: no-repeat;
     -webkit-mask: linear-gradient(90deg, transparent 2%, rgb(0 0 0 / 0.4) 26%, #000 52%, #000 86%, rgb(0 0 0 / 0.35)), linear-gradient(transparent 4%, #000 28%, #000 70%, transparent 92%);
     -webkit-mask-composite: source-in; mask-composite: intersect;
   }
@@ -103,7 +92,8 @@ h1, h2, h3 { text-wrap: balance; }
 /* ---------- Kerb: the painted edge of the track ---------- */
 .kerb { height: 14px; background: repeating-linear-gradient(90deg, var(--color-signal) 0 5.5rem, var(--color-chalk) 5.5rem 11rem); }
 
-[data-word]::before { content: attr(data-word); }
+.footer-word { font: 800 clamp(4.5rem, 13vw, 13rem) / 0.9 var(--font-display); color: #232325; }
+.footer-word::before { content: attr(data-word); }
 
 /* ---------- Section navigation ---------- */
 .nav-link { position: relative; color: var(--color-grit); transition: color 0.2s; }

@@ -1,5 +1,5 @@
 // Creates the web copies of the logo, trophy photo and track panorama,
-// plus a small lighting map and a subset of the heading font.
+// plus a small lighting map and the site fonts.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -124,17 +124,28 @@ function lighting() {
   report(target);
 }
 
-/** Heading font: Saira Italic at one condensed width, Latin letters only (SIL Open Font License). */
-async function font() {
-  const source = fs.readFileSync('node_modules/@fontsource-variable/saira/files/saira-latin-wdth-italic.woff2');
-  const characters = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('') + '\u2013\u2014\u2018\u2019\u201c\u201d\u00a0\u00a9';
-  const subset = await subsetFont(source, characters, {
-    targetFormat: 'woff2', variationAxes: { wdth: 75, wght: { min: 500, max: 800 } },
-  });
-  const file = path.join(FONTS_OUT, 'saira-race.woff2');
-  fs.writeFileSync(file, subset);
-  report(file);
+/**
+ * Anek Latin (Ek Type, SIL Open Font License) cut down to the two widths the site uses.
+ * Latin letters load first. Accented letters and the rupee sign are in a file that only downloads if a page needs it.
+ */
+async function fonts() {
+  const read = (range) => fs.readFileSync(`node_modules/@fontsource-variable/anek-latin/files/anek-latin-${range}-wdth-normal.woff2`);
+  const text = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i)).join('');
+  const latin = text(0x20, 0x7e) + text(0xa0, 0xff) + '\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac';
+  const extended = text(0x100, 0x17f) + '\u20b9';
+  const files = [
+    ['anek-display.woff2', read('latin'), latin, { wdth: 125, wght: 800 }],
+    ['anek-text.woff2', read('latin'), latin, { wdth: 110, wght: { min: 400, max: 600 } }],
+    ['anek-display-ext.woff2', read('latin-ext'), extended, { wdth: 125, wght: 800 }],
+    ['anek-text-ext.woff2', read('latin-ext'), extended, { wdth: 110, wght: { min: 400, max: 600 } }],
+  ];
+  for (const [name, source, characters, variationAxes] of files) {
+    const file = path.join(FONTS_OUT, name);
+    fs.writeFileSync(file, await subsetFont(source, characters, { targetFormat: 'woff2', variationAxes }));
+    report(file);
+  }
+  fs.copyFileSync('node_modules/@fontsource-variable/anek-latin/LICENSE', path.join(FONTS_OUT, 'OFL.txt'));
 }
 
-await Promise.all([logo(), trophies(), track(), font()]);
+await Promise.all([logo(), trophies(), track(), fonts()]);
 lighting();

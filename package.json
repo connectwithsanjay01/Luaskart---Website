@@ -18,8 +18,6 @@
   "dependencies": {
     "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "^3.7.8",
-    "@fontsource-variable/instrument-sans": "^5.3.1",
-    "@fontsource-variable/saira": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@tailwindcss/vite": "^4.3.5",
@@ -33,6 +31,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",

@@ -54,13 +54,14 @@ To add a result, edit `src/data/achievements.ts`. To add kart information, edit 
 
 ## More
 
+- [Typography](docs/TYPOGRAPHY.md)
 - [Assets and naming](docs/ASSETS.md)
 - [Deployment](docs/DEPLOYMENT.md)
 
 ## Credits
 
 - Track panorama: [Zwartkops Straight Sunset](https://polyhaven.com/a/zwartkops_straight_sunset) by Dimitrios Savva and Jarod Guest, Poly Haven, CC0
-- Fonts: Saira and Instrument Sans, SIL Open Font License
+- Font: [Anek Latin](https://github.com/EkType/Anek) by Ek Type, SIL Open Font License
 - Social icons: Simple Icons
 
 The LuasKart name, logo, kart designs and photographs are not covered by an open-source licence.

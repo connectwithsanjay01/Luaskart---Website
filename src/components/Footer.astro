@@ -4,25 +4,25 @@ import { icons, social } from '@/lib/icons';
 ---
 <footer id="contact" data-section class="relative z-20 overflow-hidden bg-asphalt">
   <div class="kerb"></div>
-  <p class="race pointer-events-none select-none whitespace-nowrap pt-10 text-[clamp(7rem,21vw,21rem)] leading-[0.8] text-[#222224]" aria-hidden="true" data-drift data-word="LUASKART LUASKART LUASKART"></p>
-  <div class="relative -mt-[clamp(2rem,6vw,6rem)] px-[var(--gutter)] pb-[calc(var(--nav)+1.5rem)]">
-    <h2 class="text-[clamp(3rem,7.5vw,7rem)]" data-reveal="letters">Contact</h2>
-    <a href={`mailto:${site.email}`} class="button mt-7">
+  <p class="footer-word pointer-events-none select-none whitespace-nowrap pt-[clamp(2.5rem,5vw,4.5rem)]" aria-hidden="true" data-drift data-word="LUASKART LUASKART LUASKART"></p>
+  <div class="relative mt-(--gap-group) px-[var(--gutter)] pb-[calc(var(--nav)+1.5rem)]">
+    <h2 class="type-title" data-reveal="letters">Contact</h2>
+    <a href={`mailto:${site.email}`} class="button type-label mt-(--gap-action)">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icons.mail} /></svg>
       Email Us
     </a>
-    <p class="mt-3"><a href={`mailto:${site.email}`} class="inline-block py-2 text-lg text-chalk hover:text-livery">{site.email}</a></p>
-    <ul class="mt-8 flex flex-wrap gap-x-10 gap-y-2" aria-label="Social media">
+    <p class="mt-(--gap-text)"><a href={`mailto:${site.email}`} class="inline-block max-w-full py-2 wrap-anywhere text-chalk hover:text-livery">{site.email.split('@')[0]}<wbr />@{site.email.split('@')[1]}</a></p>
+    <ul class="mt-(--gap-action) flex flex-wrap gap-x-10 gap-y-2" aria-label="Social media">
       {social.map(({ name, href, icon }) => (
         <li>
-          <a href={href} target="_blank" rel="noopener noreferrer" class="group flex min-h-12 items-center gap-3 text-lg font-medium text-chalk hover:text-livery">
+          <a href={href} target="_blank" rel="noopener noreferrer" class="group flex min-h-12 items-center type-label gap-3 text-chalk hover:text-livery">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icon} /></svg>
             {name}<span class="sr-only"> (opens in a new tab)</span>
           </a>
         </li>
       ))}
     </ul>
-    <p class="mt-14 flex justify-end text-sm text-grit">
+    <p class="type-caption mt-(--gap-group) flex justify-end text-grit">
       <a href={`mailto:${site.developer.email}`} class="inline-flex min-h-11 items-center gap-2 hover:text-chalk" aria-label={`Website crafted by ${site.developer.name}. Email the developer.`}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icons.mail} /></svg>
         <span>Website crafted by <span class="underline underline-offset-4">{site.developer.name}</span></span>

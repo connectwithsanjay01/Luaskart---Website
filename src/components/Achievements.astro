@@ -3,13 +3,16 @@ import { achievements } from '@/data/achievements';
 ---
 <section id="achievements" data-section data-cover aria-labelledby="achievements-title" class="relative z-20 -mt-[100svh] min-h-[115svh] overflow-hidden bg-pit px-[var(--gutter)] pb-[calc(var(--nav)+4rem)] pt-[17rem] lg:pt-[clamp(4rem,12svh,8rem)]">
   <div class="trophies" role="img" aria-label="Trophies and award plaques arranged on a wooden table" data-trophies></div>
-  <div class="relative lg:w-[min(52%,46rem)]">
-    <h2 id="achievements-title" class="text-[clamp(3rem,7.5vw,7rem)]" data-reveal="letters">Achievements</h2>
+  <div class="relative lg:w-[min(56%,54rem)]">
+    <h2 id="achievements-title" class="type-title" data-reveal="letters">Achievements</h2>
     {achievements.map(({ event, year, results }) => (
-      <article class="mt-9 lg:mt-11">
-        <h3 class="text-[clamp(1.9rem,3vw,2.75rem)] text-livery">{event} {year}</h3>
-        <ul class="mt-4 grid gap-x-10 gap-y-2.5 text-[1.0625rem] leading-snug text-chalk sm:grid-cols-2" data-reveal="list">
-          {results.map((result) => <li>{result}</li>)}
+      <article class="mt-(--gap-group)">
+        <h3 class="type-heading text-livery">{event} {year}</h3>
+        <ul class="type-body mt-(--gap-text) grid gap-x-8 gap-y-2 text-chalk sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]" data-reveal="list">
+          {results.map((result) => {
+            const [rank, award] = result.split(' – ');
+            return <li><strong class="type-label rank">{rank}</strong> – {award}</li>;
+          })}
         </ul>
       </article>
     ))}

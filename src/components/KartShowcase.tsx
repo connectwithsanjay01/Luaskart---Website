@@ -57,7 +57,7 @@ export default function KartShowcase() {
       {kart ? (
         <>
           <button ref={back} type="button" onClick={close}
-            className="relative z-10 inline-flex min-h-12 items-center gap-3 self-start pr-4 text-[1.0625rem] font-medium text-chalk hover:text-livery">
+            className="relative z-10 inline-flex min-h-12 items-center gap-3 self-start type-label pr-4 text-chalk hover:text-livery">
             <svg width="28" height="20" viewBox="0 0 28 20" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M11 2 3 10l8 8M3 10h24" /></svg>
             All karts
           </button>
@@ -66,12 +66,12 @@ export default function KartShowcase() {
               <img src={still(kart.id)} alt="" data-ready={Boolean(ready[kart.id])} className="kart-still pointer-events-none absolute inset-0 h-full w-full object-contain" />
             </div>
             <div ref={panel} className="max-w-[34rem]" aria-live="polite">
-              <h3 className="text-[clamp(2.3rem,4.6vw,4.75rem)] short:text-[1.75rem]">{kart.name}</h3>
-              <p className="mt-4 text-[clamp(1rem,1.3vw,1.2rem)] leading-relaxed text-chalk short:mt-2 short:text-[0.9375rem] short:leading-snug">{kart.description}</p>
-              <dl className="mt-5 grid gap-x-8 gap-y-2 text-[1rem] short:mt-3 short:gap-y-1 short:text-[0.9375rem] sm:grid-cols-[auto_1fr]">
+              <h3 className="type-title">{kart.name}</h3>
+              <p className="type-body mt-(--gap-text) max-w-[56ch] text-chalk">{kart.description}</p>
+              <dl className="type-body mt-(--gap-text) grid items-baseline gap-x-8 gap-y-1.5 short:gap-y-0.5 sm:grid-cols-[auto_1fr]">
                 {kart.details.map(({ label, value }) => (
-                  <div key={label} className="contents max-sm:flex max-sm:gap-3">
-                    <dt className="font-semibold text-livery max-sm:min-w-16">{label}</dt>
+                  <div key={label} className="contents max-sm:flex max-sm:items-baseline max-sm:gap-3">
+                    <dt className="type-label text-livery max-sm:min-w-16">{label}</dt>
                     <dd className="text-chalk">{value}</dd>
                   </div>
                 ))}
@@ -81,17 +81,17 @@ export default function KartShowcase() {
         </>
       ) : (
         <>
-          <h2 id="karts-title" className="text-center text-[clamp(2.4rem,6vw,5.5rem)]">Our kart designs</h2>
+          <h2 id="karts-title" className="type-title text-center">Our kart designs</h2>
           <ul className="grid min-h-0 flex-1 grid-rows-3 wide:grid-cols-3 wide:grid-rows-1">
             {karts.map(({ id, name }) => (
               <li key={id} className="min-h-0">
                 <button type="button" ref={(element) => { buttons.current[id] = element; }} onClick={() => open(id)} aria-label={`${name}: view details`}
                   onPointerEnter={(event) => { if (event.pointerType === 'mouse') spin[id].hover = true; }} onPointerLeave={() => { spin[id].hover = false; }}
                   className="kart-slot flex h-full w-full flex-col items-center wide:justify-center">
-                  <span data-slot={id} className="relative block min-h-0 w-full flex-1 wide:max-h-[56svh]">
+                  <span data-slot={id} className="relative block min-h-0 w-full flex-1 wide:max-h-[min(56svh,23.5vw)]">
                     <img src={still(id)} alt="" loading="lazy" data-ready={Boolean(ready[id])} className="kart-still absolute inset-0 h-full w-full object-contain" />
                   </span>
-                  <span className="race kart-name text-[clamp(1.4rem,2.5vw,2.4rem)]">{name}</span>
+                  <span className="type-heading kart-name mt-1 wide:mt-[clamp(0.25rem,2svh,1.5rem)]">{name}</span>
                 </button>
               </li>
             ))}
