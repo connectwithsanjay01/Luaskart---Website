@@ -1,31 +1,56 @@
-# Raw photographs and team material: kept locally, not in the repository
+# Local source material. Only optimised web copies are committed.
+/LuasKart - 3D Designs/
+/Resources/
+/Selected Images for website/
+/Planning by Claude/
+/Requirements by the LuasKart team/
+/Images/
+*.blend
+*.blend1
+*.psd
+*.ai
+
+# Office documents and their lock files
+~$*
+*.doc
+*.docx
+*.pdf
+*.xlsx
+*.pptx
+
+# Camera originals (web images are committed as webp, avif or svg)
 *.jpg
 *.JPG
 *.jpeg
-*.png
-*.PNG
-Images/
-Selected Images for website/
-Requirements by the LuasKart team/
+*.JPEG
+# Exception: social sharing images need a widely supported format
+!/public/**/*.jpg
 
 # Secrets and local environment
 .env
 .env.*
 !.env.example
+.dev.vars*
 *.pem
 *.key
+*.p12
 credentials*.json
-.claude/settings.local.json
+.claude/
 
 # Dependencies and build output
 node_modules/
 dist/
 .astro/
+.wrangler/
 .vercel/
 .cloudflare/
+test-results/
+playwright-report/
+*.log
 
 # Editor and OS files
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
 .idea/
