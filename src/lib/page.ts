@@ -93,15 +93,13 @@ function setUpReveals() {
         gsap.set(element, { clearProps: 'opacity,visibility' });
         if (kind === 'letters') revealLetters(element);
         else if (kind === 'words') revealWords(element);
-        else gsap.from(element.children, { autoAlpha: 0, x: -14, duration: 0.45, stagger: 0.05, ease: 'power2.out', clearProps: 'all' });
+        else gsap.from(kind === 'rows' ? element.querySelectorAll('.social-link > *') : element.children, { autoAlpha: 0, x: -14, duration: 0.45, stagger: kind === 'rows' ? 0.025 : 0.05, ease: 'power2.out', clearProps: 'all' });
       },
     });
   }
   // The opening text leaves before the kart crosses to its lane.
   if (canDrive()) gsap.fromTo('.hero-copy', { opacity: 1 }, { opacity: 0, ease: 'none', scrollTrigger: { trigger: '#home', start: '18% top', end: '46% top', scrub: true } });
   gsap.fromTo('[data-trophies]', { opacity: 0.45 }, { opacity: 0.95, ease: 'none', scrollTrigger: { trigger: '#achievements', start: 'top 70%', end: 'top 10%', scrub: true } });
-  const social = one('[data-social]');
-  if (social) ScrollTrigger.create({ trigger: social, start: 'top 78%', once: true, onEnter: () => social.classList.add('is-passing') });
 }
 
 /* ---------- Which 3D scene shows, and which section is current ---------- */
@@ -112,6 +110,9 @@ function trackScroll() {
   const karts = one('[data-karts]')!;
   const blackout = one('[data-blackout]')!;
   const marker = one('[data-nav-marker]')!;
+  const nav = one('[data-nav]')!;
+  const contact = one('#contact')!;
+  const stage = one('.stage')!;
   let queued = false;
   /** With 3D the track fades to black and the garage lights come up. Without it the next section is simply uncovered. */
   const inGarage = () => {
@@ -122,21 +123,32 @@ function trackScroll() {
     queued = false;
     const { top, bottom } = vision.getBoundingClientRect();
     const garage = inGarage();
-    setStage({ scene: achievements.getBoundingClientRect().top <= 0 ? 'none' : garage ? 'karts' : 'hero' });
+    const cover = achievements.getBoundingClientRect().top;
+    setStage({ scene: cover <= 0 ? 'none' : garage ? 'karts' : 'hero' });
+    // The results slide over the garage, which steps back and dims, like one sheet laid on another.
+    const back = canDrive() && garage ? Math.min(1, Math.max(0, 1 - cover / innerHeight)) : 0;
+    const shrink = back ? `scale(${1 - back * 0.07})` : '';
+    stage.style.transform = shrink;
+    stage.toggleAttribute('data-back', back > 0);
+    const front = one('[data-kart-stage]');
+    if (front) front.style.transform = shrink;
     if (top < innerHeight * 0.9) setStage({ loadShowcase: true });
     if (bottom < innerHeight * (canDrive() ? 0.92 : 0.55)) setStage({ uncovered: true });
     karts.toggleAttribute('data-lit', garage);
-    blackout.style.opacity = String(!canDrive() || garage ? 0 : 1 - smooth(innerHeight * 0.95, innerHeight * 1.3, bottom));
+    blackout.style.opacity = String(!canDrive() || garage ? back * 0.6 : 1 - smooth(innerHeight * 0.95, innerHeight * 1.3, bottom));
 
     const line = innerHeight * 0.45;
     const atEnd = innerHeight + scrollY >= root.scrollHeight - 4;
     let current = atEnd ? sections.at(-1) : sections.findLast((section) => section.getBoundingClientRect().top <= line);
     // Once the garage is lit, that is where the reader is.
     if (garage && canDrive() && current === vision) current = one('#karts')!;
+    // The shade under the bar is for dark sections only. It clears before the yellow arrives.
+    nav.toggleAttribute('data-clear', contact.getBoundingClientRect().top < innerHeight * 1.02);
     links.forEach((link, id) => {
       if (id !== current?.id) return link.removeAttribute('aria-current');
       link.setAttribute('aria-current', 'true');
-      marker.style.transform = `translateX(${link.offsetLeft + link.offsetWidth * 0.18}px) scaleX(${link.offsetWidth * 0.64})`;
+      const start = link.offsetLeft;
+      marker.style.clipPath = `inset(0 ${marker.offsetWidth - start - link.offsetWidth}px 0 ${start}px round 0.9375rem)`;
     });
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };

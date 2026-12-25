@@ -1,5 +1,14 @@
 ---
 import { achievements } from '@/data/achievements';
+
+const byRank = (results: string[]) => {
+  const groups = new Map<string, string[]>();
+  for (const result of results) {
+    const [rank, award] = result.split(' – ');
+    groups.set(rank, [...(groups.get(rank) ?? []), award]);
+  }
+  return [...groups];
+};
 ---
 <section id="achievements" data-section data-cover aria-labelledby="achievements-title" class="results relative z-20 -mt-[100svh] min-h-[115svh] bg-pit">
   <div class="trophies" role="img" aria-label="Trophies and award plaques arranged on a wooden table" data-trophies><div></div></div>
@@ -8,13 +17,18 @@ import { achievements } from '@/data/achievements';
     {achievements.map(({ event, year, results }) => (
       <article class="results-event">
         <h3 class="type-heading">{event} {year}</h3>
-        <ul class="type-body" data-reveal="list">
-          {results.map((result) => {
-            const [rank, award] = result.split(' – ');
-            {/* The dash is read aloud and copied, while the columns do its job on screen. */}
-            return <li><strong class:list={['type-label rank', rank.startsWith('AIR') && 'rank-first']}>{rank}</strong><span class="sr-only"> – </span><span>{award}</span></li>;
-          })}
-        </ul>
+        <div>
+          {byRank(results).map(([rank, awards]) => (
+            <ul class="results-group type-lead" data-reveal="list">
+              {/* The rank is shown once per group. Screen readers and copied text still get it with every award. */}
+              {awards.map((award, i) => (
+                <li>
+                  <span class:list={i ? 'sr-only' : rank.startsWith('AIR') ? 'rank rank-first type-title' : 'rank type-heading'}>{rank}</span><span class="sr-only"> – </span><span>{award}</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </article>
     ))}
   </div>

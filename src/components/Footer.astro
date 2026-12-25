@@ -5,22 +5,25 @@ const [mailbox, host] = site.email.split('@');
 ---
 <footer id="contact" data-section class="ending z-20">
   <div class="ending-grid">
-    <div>
+    <div class="ending-lead">
       <h2 class="type-display">Contact</h2>
-      <a href={`mailto:${site.email}`} class="button button-dark type-label mt-(--gap-action)">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icons.mail} /></svg>
-        Email Us
-      </a>
-      <p class="mt-(--gap-text)"><a href={`mailto:${site.email}`} class="type-lead inline-block max-w-full py-2 wrap-anywhere underline-offset-6 hover:underline">{mailbox}<wbr />@{host}</a></p>
+      <div class="max-lg:mt-(--gap-action)">
+        <a href={`mailto:${site.email}`} class="button button-dark type-label">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icons.mail} /></svg>
+          <span>Email Us</span>
+        </a>
+        <p class="mt-(--gap-text)"><a href={`mailto:${site.email}`} class="type-lead ending-mail">{mailbox}<wbr />@{host}</a></p>
+      </div>
     </div>
-    <ul class="social" aria-label="Social media" data-social>
-      {social.map(({ name, href, icon, handle }, row) => (
-        <li style={`--row:${row}`}>
+    <ul class="social" aria-label="Social media" data-reveal="rows">
+      {social.map(({ name, href, icon, handle }) => (
+        <li>
           <a href={href} target="_blank" rel="noopener noreferrer" class="social-link">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icon} /></svg>
-            <span class="social-name type-title">{name}</span>
-            {handle && <span class="social-handle type-label">{handle}</span>}
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icon} /></svg>
+            <span class="social-name type-heading">{name}</span>
+            {handle && <span class="social-handle type-body">{handle}</span>}
             <span class="sr-only"> (opens in a new tab)</span>
+            <svg class="icon social-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5" /></svg>
           </a>
         </li>
       ))}

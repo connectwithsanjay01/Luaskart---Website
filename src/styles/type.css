@@ -35,7 +35,7 @@
 @media (min-width: 37.5rem) { :root { --size-display: min(3.5rem, 7.2vw); } }
 /* Wide windows: the headline sits beside the kart, so its two lines must fit in half the width. */
 @media (min-aspect-ratio: 5/4) {
-  :root { --size-display: clamp(1.75rem, min(0.1rem + 4vw, 10svh), 4.75rem); }
+  :root { --size-display: clamp(1.75rem, min(0.1rem + 3.8vw, 10svh), 4.75rem); }
 }
 /* Small upright phones: keep the headline and button clear of the kart. */
 @media (max-height: 42rem) and (max-aspect-ratio: 21/20) {
@@ -64,7 +64,5 @@
   .type-lead { font-size: var(--size-lead); line-height: 1.5; }
   .type-body { font-size: var(--size-body); line-height: 1.55; }
   .type-label { font-size: var(--size-body); line-height: 1.25; font-weight: 600; }
-  /* The space before a 1 looks tighter than it is, so a rank gets slightly more. */
-  .rank { white-space: nowrap; word-spacing: 0.14em; }
   .type-caption { font-size: var(--size-caption); line-height: 1.35; font-weight: 600; letter-spacing: 0.005em; }
 }

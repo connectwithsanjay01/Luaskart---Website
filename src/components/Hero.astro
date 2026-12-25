@@ -14,7 +14,7 @@ import { hero } from '@/data/site';
       {hero.headline.map((line) => <span class="block">{line}{" "}</span>)}
     </h1>
     <p class="type-lead mt-(--gap-text) max-w-[34ch] text-chalk" data-hero-text>{hero.text}</p>
-    <a href="#karts" class="button type-label pointer-events-auto mt-(--gap-action)" data-hero-button>{hero.button}</a>
+    <a href="#karts" class="button type-label pointer-events-auto mt-(--gap-action)" data-hero-button><span>{hero.button}</span></a>
   </div>
 </section>
 <script is:inline>

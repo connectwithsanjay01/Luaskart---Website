@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './type.css';
+@import './system.css';
 
 @theme {
   --color-pit: #0a0a0b;
@@ -24,15 +25,18 @@
 
 html { background: var(--color-pit); scrollbar-color: #4a463c var(--color-pit); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-@media (prefers-reduced-motion: reduce) { .nav-marker, .social-link::before, .social-link > * { transition-duration: 0.01s; } }
 
 body { color: var(--color-chalk); overflow-x: clip; }
 
-:focus-visible { outline: 3px solid var(--color-livery); outline-offset: 4px; }
 ::selection { background: var(--color-livery); color: var(--color-pit); }
 
 /* ---------- 3D stage and its still-image stand-ins ---------- */
 .stage { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.7s; }
+/* The garage steps back as the results slide over it. Both layers shrink around the same point, so names stay with their karts. */
+.stage, [data-kart-stage] { transform-origin: 50% 40svh; will-change: transform; }
+/* Its round corners are painted over the picture. Clipping a moving 3D picture makes some browsers stall. */
+.stage::after { content: ''; position: absolute; inset: 0; border-radius: var(--corner-sheet); box-shadow: 0 0 0 8rem var(--color-pit); visibility: hidden; }
+.stage[data-back]::after { visibility: visible; }
 [data-stage='live'] .stage { opacity: 1; }
 
 .hero-still { position: absolute; inset: 0; background: url('/images/hero-track-tall.webp') 50% 50% / cover; }
@@ -72,23 +76,6 @@ body { color: var(--color-chalk); overflow-x: clip; }
 @media (min-aspect-ratio: 5/4) { .hero-copy::before { right: -7rem; } [data-stage='static'] .hero-copy { --shade: 0.5; } }
 @media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .hero-copy, [data-stage='static'] .hero-copy { --shade: 0.6; } }
 
-.button {
-  text-shadow: none; position: relative; isolation: isolate;
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.75rem 1.9rem;
-  background: var(--color-livery); color: var(--color-pit);
-  clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%);
-}
-/* A light plate drives in from the left, the same movement as the social links. */
-.button::before {
-  content: ''; position: absolute; z-index: -1; inset: 0 -1rem; background: var(--color-chalk); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%);
-  transform: translateX(-102%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.button:is(:focus-visible, :active)::before { transform: none; }
-@media (hover: hover) { .button:hover::before { transform: none; } .button:hover { color: var(--color-pit); } }
-.button { transition: color 0.15s 0.04s; }
-.button:is(:focus-visible, :active) { color: var(--color-pit); }
-.button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-pit); }
-
 /* ---------- Vision and Mission: the track from above ---------- */
 @property --kerb { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .road {
@@ -123,7 +110,7 @@ body { color: var(--color-chalk); overflow-x: clip; }
 
 /* On a phone held sideways the navigation takes a fifth of the height, so the kart parks above it. */
 @media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
-  .road-lane, .road-lane:nth-child(2) { padding-bottom: 17svh; }
+  .road-lane, .road-lane:nth-child(2) { padding-bottom: 20svh; }
   .road-slot, .road-lane:nth-child(2) .road-slot { height: 70svh; }
 }
 
@@ -141,33 +128,57 @@ body { color: var(--color-chalk); overflow-x: clip; }
 .kart-place { position: absolute; inset: -6% 0 7%; }
 li:last-child .kart-place { inset: -12% 0 13%; }
 /* Names stay above the floor in the pictures. */
-.kart-name { position: relative; z-index: 1; align-self: flex-start; padding-block: 0.25rem 0.5rem; }
-.kart-name::after {
-  content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--color-livery);
-  transform: scaleX(0.16); transform-origin: left; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+.kart-name { position: relative; z-index: 1; align-self: flex-start; padding-block: 0.125rem; transition: opacity var(--time-state); }
+.kart-open {
+  position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: 0.75rem; vertical-align: middle; border-radius: calc(var(--curve) * 0.6875rem);
 }
-.kart-slot:is(:hover, :focus-visible) .kart-name::after { transform: scaleX(1); }
-.kart-slot:focus-visible { outline-offset: -6px; }
+.kart-open::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--raised-high); box-shadow: var(--edge), var(--shadow-near); transition: background-color var(--time-state), scale 0.45s var(--spring); }
+.kart-open .icon { width: 1.125rem; height: 1.125rem; transition: rotate var(--time-move) var(--spring); }
+.kart-slot { touch-action: manipulation; }
+.kart-slot:focus-visible { outline: none; }
+.kart-slot:focus-visible .kart-open { outline: 3px solid var(--color-livery); outline-offset: 3px; }
+.kart-slot:active .kart-open::before { scale: 0.9; transition-duration: var(--time-press); }
+@media (hover: hover) {
+  .kart-slot:hover .kart-open { color: var(--color-pit); }
+  .kart-slot:hover .kart-open::before { background: var(--color-livery); }
+  .kart-slot:hover .kart-open .icon { rotate: 90deg; }
+  /* The lights follow the pointer, and the other names step back with their karts. */
+  .kart-grid:has(.kart-slot:hover) .kart-slot:not(:hover) .kart-name { opacity: 0.58; }
+}
 .spinner { touch-action: pan-y; cursor: grab; }
 .spinner:active { cursor: grabbing; }
 
+.kart-detail .spinner { margin-inline: calc(-1 * var(--gutter)); }
 .kart-detail { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.5rem; }
-.kart-facts { margin-top: var(--gap-text); }
+/* One surface for all details. The mark at the end of a row is the same one that appears on the kart. */
+.kart-facts { margin-top: var(--gap-action); padding: var(--inset); border-radius: var(--corner-surface); background: rgb(25 25 28 / 0.94); box-shadow: var(--edge), var(--shadow-near); }
+.kart-facts li + li { border-top: 1px solid var(--hairline); }
+.kart-facts li:has([aria-pressed='true']), .kart-facts li:has([aria-pressed='true']) + li { border-color: transparent; }
 .kart-fact {
-  display: grid; grid-template-columns: 5.5rem 1fr; align-items: baseline; gap: 0.75rem; width: 100%; min-height: 2.875rem; padding-block: 0.6rem;
-  text-align: left; border-top: 1px solid rgb(242 239 232 / 0.2); transition: border-color 0.2s;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: 4.75rem 1fr auto; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0.5rem 0.875rem;
+  text-align: left; border-radius: var(--corner-control);
 }
-.kart-facts li:last-child .kart-fact { border-bottom: 1px solid rgb(242 239 232 / 0.2); }
-button.kart-fact { cursor: pointer; }
-.kart-fact-name { transition: color 0.2s; }
-button.kart-fact:is(:hover, [aria-pressed='true']) .kart-fact-name { color: var(--color-livery); }
-.kart-fact:focus-visible { outline-offset: 0; }
+.kart-fact::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: rgb(242 239 232 / 0.11); opacity: 0; scale: 0.97 0.9; transition: opacity var(--time-state), scale 0.45s var(--spring); }
+button.kart-fact { cursor: pointer; touch-action: manipulation; }
+.kart-fact-name, .kart-fact-mark { transition: color var(--time-state); }
+.kart-fact-mark { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; color: rgb(242 239 232 / 0.45); }
+.kart-fact-mark circle:last-child { fill: currentColor; stroke: none; scale: 0; transform-origin: center; transition: scale 0.45s var(--spring); }
+button.kart-fact:is(:hover, [aria-pressed='true'])::before { opacity: 1; scale: 1; }
+button.kart-fact:active::before { scale: 0.985 0.95; transition-duration: var(--time-press); }
+button.kart-fact:is(:hover, [aria-pressed='true']) :is(.kart-fact-name, .kart-fact-mark) { color: var(--color-livery); }
+button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale: 1; }
+.kart-fact:focus-visible { outline-offset: -3px; }
+
+.kart-bar { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.kart-switch { display: flex; gap: 0.5rem; }
+.kart-switch .control { width: 2.875rem; padding: 0; }
+@media (hover: hover) { .back:hover .icon, .kart-switch .control:not([aria-disabled='true']):hover:first-child .icon { translate: -2px 0; } .kart-switch .control:not([aria-disabled='true']):hover:last-child .icon { translate: 2px 0; } }
 
 /* The line that ties a detail to the part it describes. */
-.leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--color-livery); stroke-width: 2; opacity: 0; }
-.leader[data-on='true'] { opacity: 1; }
+.leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--color-livery); stroke-width: 1.5; stroke-linecap: round; opacity: 0; transition: opacity 0.12s; }
+.leader[data-on='true'] { opacity: 1; transition-duration: 0.25s; }
 .leader circle:last-child { fill: var(--color-livery); stroke: none; }
-.leader[data-on='true'] path { animation: draw-line 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.leader[data-on='true'] path { animation: draw-line 0.6s var(--ease); }
 @keyframes draw-line { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 0; } }
 
 @media (min-aspect-ratio: 21/20) {
@@ -181,47 +192,52 @@ button.kart-fact:is(:hover, [aria-pressed='true']) .kart-fact-name { color: var(
   /* Set like a starting grid: the middle kart stands one place further back. */
   li:nth-child(2) .kart-slot { padding-bottom: 13svh; }
   li:nth-child(2) .kart-place { inset: 0 0 -2%; }
-  li:nth-child(2) .kart-name { align-self: center; }
-  li:nth-child(3) .kart-name { align-self: flex-end; }
-  li:nth-child(2) .kart-name::after { transform-origin: center; }
-  li:nth-child(3) .kart-name::after { transform-origin: right; }
+  li:nth-child(2) .kart-name { align-self: center; text-align: center; }
+  li:nth-child(3) .kart-name { align-self: flex-end; text-align: right; }
   .kart-detail { grid-template: 1fr / 1.5fr 1fr; align-items: center; gap: clamp(1rem, 3vw, 3.5rem); }
-  .kart-detail .spinner { margin-left: calc(-0.6 * var(--gutter)); }
+  .kart-detail .spinner { margin-inline: calc(-0.6 * var(--gutter)) 0; }
 }
 @media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
   .kart-detail { grid-template-columns: 1fr 1fr; }
-  .kart-fact { min-height: 1.75rem; padding-block: 0.2rem; }
-  .back { position: absolute; top: 0.75rem; }
+  .kart-fact { min-height: 1.875rem; padding-block: 0.2rem; }
+  .kart-bar { position: absolute; inset: 0.75rem auto auto var(--gutter); gap: 0.5rem; }
+  .kart-open { width: 1.75rem; height: 1.75rem; margin-left: 0.5rem; }
 }
 
 /* ---------- Achievements: a results sheet beside the lit trophies ---------- */
+.results { border-radius: var(--corner-sheet) var(--corner-sheet) 0 0; padding-bottom: var(--corner-sheet); }
+/* The top edge of the sheet catches the garage light. */
+.results::after { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--corner-sheet) * 2); border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); pointer-events: none; }
 .results-sheet { position: relative; padding: 0 var(--gutter) calc(var(--nav) + 4rem); }
-.results-event { margin-top: var(--gap-group); }
-.results-event ul { margin-top: 0.75rem; }
-.results-event li {
-  display: grid; grid-template-columns: 8.75rem 1fr; align-items: baseline; gap: 0.75rem; padding-block: 0.6rem;
-  border-top: 1px solid rgb(242 239 232 / 0.18);
-}
-.results-event li:last-child { border-bottom: 1px solid rgb(242 239 232 / 0.18); }
-.rank { color: var(--color-emblem); }
-.rank-first { color: var(--color-livery); }
+.results-event { margin-top: var(--gap-group); padding-top: 1.125rem; border-top: 1px solid var(--hairline); }
+/* Each rank is said once at full size, and its awards read as one list beside it. */
+.results-group { position: relative; display: grid; align-content: start; row-gap: 0.375rem; margin-top: 1.125rem; padding-left: var(--rank-column); min-height: 2.75rem; }
+.results-group + .results-group { margin-top: 1.5rem; }
+.results-event { container-type: inline-size; --rank-column: calc(var(--size-title) * 3.05 + clamp(1.125rem, 2vw, 2.5rem)); }
+.rank { position: absolute; left: 0; top: 0; width: calc(var(--rank-column) - 1rem); color: var(--color-emblem); }
+.rank { padding-top: 0.14em; }
+.rank-first { color: var(--color-livery); white-space: nowrap; padding-top: 0; }
+/* With much larger text there is no room for two columns, so the rank stands above its awards. */
+@container (max-width: 14em) { .results-group { padding-left: 0; } .rank { position: static; display: block; width: auto; } }
 
-.trophies { position: relative; height: clamp(19rem, 92vw, 36rem); overflow: hidden; }
+/* The picture starts below the round corners of the sheet. Rounding the picture itself makes some browsers stall. */
+.trophies { position: relative; margin-top: var(--corner-sheet); height: clamp(19rem, 92vw, 36rem); overflow: hidden; }
 .trophies div {
   --photo: url('/images/trophies-900.webp');
   position: absolute; inset: 0; background: var(--photo) 47.5% 78% / auto 124% no-repeat;
 }
 /* Dark fades at the sides. They match the page exactly. */
-.trophies div::before, .trophies div::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 14%; background: url('/images/fade.webp') 0 0 / 100% 100%; }
-.trophies div::after { inset: 0 0 0 auto; transform: scaleX(-1); }
+.trophies div::before, .trophies div::after { content: ''; position: absolute; inset: 0 auto 0 -1px; width: 14%; background: url('/images/fade.webp') 0 0 / 100% 100%; }
+.trophies div::after { inset: 0 -1px 0 auto; transform: scaleX(-1); }
 @media (min-width: 40rem) { .trophies div { --photo: url('/images/trophies-1600.webp'); background-size: auto 112%; } }
 @media (min-width: 64rem) {
-  .results-event { display: grid; grid-template-columns: clamp(9.75rem, 13vw, 14rem) 1fr; align-items: baseline; }
-  .results-event ul { margin-top: 0; }
+  .results-event { display: grid; grid-template-columns: clamp(10.75rem, 13.5vw, 14rem) 1fr; align-items: start; }
+  .results-event > div > .results-group:first-child { margin-top: 0; }
+  .results-event h3 { padding-top: 0.14em; }
 }
 @media (min-width: 64rem), (min-width: 40rem) and (max-height: 30rem) {
   .results-sheet { width: min(58%, 66rem); padding-top: clamp(2.5rem, 11svh, 7rem); padding-right: 0; }
-  .trophies { position: absolute; inset: 0; height: auto; overflow: visible; }
+  .trophies { position: absolute; inset: var(--corner-sheet) 0 0; margin: 0; height: auto; overflow: visible; }
   /* The tallest cup always stands just right of the results. It is 0.822 of the picture's height from its left edge. */
   .trophies div {
     --tall: max(114svh, 60vw);
@@ -233,62 +249,66 @@ button.kart-fact:is(:hover, [aria-pressed='true']) .kart-fact-name { color: var(
 
 /* ---------- Footer: the kart's yellow livery ---------- */
 .ending {
-  --step: clamp(1.75rem, 4vw, 4rem);
-  position: relative; background: var(--color-livery); color: var(--color-pit); margin-top: calc(-1 * var(--step));
-  /* The same slant as the buttons, cut into the top edge. */
-  clip-path: polygon(0 var(--step), 46% var(--step), calc(46% + var(--step) * 0.27) 0, 100% 0, 100% 100%, 0 100%);
-  padding: calc(var(--step) + clamp(3rem, 9svh, 6.5rem)) var(--gutter) calc(var(--nav) + 1.25rem);
+  position: relative; background: var(--color-livery); color: var(--color-pit);
+  margin-top: calc(-1 * var(--corner-sheet)); border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+  padding: clamp(2.75rem, 9svh, 6rem) var(--gutter) calc(var(--nav) + 0.75rem);
 }
 .ending ::selection { background: var(--color-pit); color: var(--color-livery); }
 .ending :focus-visible { outline-color: var(--color-pit); }
 .ending-grid { display: grid; gap: clamp(2.5rem, 6vw, 5rem); }
 .ending-grid > * { min-width: 0; }
-.button-dark { background: var(--color-pit); }
-.button-dark:not(:hover, :focus-visible, :active) { color: var(--color-livery); }
-@media (hover: none) { .button-dark:hover:not(:focus-visible, :active) { color: var(--color-livery); } }
+.ending-mail { position: relative; display: inline-block; max-width: 100%; padding-block: 0.5rem; overflow-wrap: anywhere; text-decoration: underline transparent 2px; text-underline-offset: 0.3em; transition: text-decoration-color var(--time-state); }
+.ending-mail:hover { text-decoration-color: currentColor; }
 
+/* The panel is the kart's black bodywork. A yellow plate lights up the row under the pointer. */
+.social { --gap: 0.5rem; padding: var(--gap); border-radius: calc(var(--curve) * (0.9375rem + var(--gap))); background: var(--color-pit); color: var(--color-chalk); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 2px 4px rgb(60 48 0 / 0.35), 0 28px 48px -24px rgb(60 48 0 / 0.75); }
+.social li + li { border-top: 1px solid var(--hairline); }
 .social-link {
-  position: relative; display: flex; align-items: center; gap: clamp(0.9rem, 1.6vw, 1.5rem); min-height: clamp(4.25rem, 11svh, 6.75rem);
-  border-top: 2px solid var(--color-pit); overflow: hidden;
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: clamp(0.875rem, 1.5vw, 1.375rem); min-height: clamp(4rem, 10.5svh, 6rem); padding-inline: clamp(0.875rem, 1.6vw, 1.5rem);
+  border-radius: var(--corner-control); touch-action: manipulation; transition: color var(--time-state);
 }
-.social li:last-child .social-link { border-bottom: 2px solid var(--color-pit); }
-/* A black plate drives across the row, carrying the account name in behind it. */
-.social-link::before {
-  content: ''; position: absolute; inset: -1px -3rem; background: var(--color-pit); clip-path: polygon(0 0, 100% 0, calc(100% - 2.2rem) 100%, 0 100%);
-  transform: translateX(-104%); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.social-link > :not(.sr-only) { position: relative; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s 0.04s; }
-.social-link svg { flex: none; width: clamp(1.6rem, 2.4vw, 2.25rem); height: auto; }
-.social-handle { margin-left: auto; white-space: nowrap; }
+.social-link::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--color-livery); opacity: 0; scale: 0.985 0.9; transition: opacity var(--time-state), scale 0.45s var(--spring); }
+.social-link > svg:first-child { flex: none; width: clamp(1.5rem, 2.1vw, 2rem); height: auto; }
+.social-handle { margin-left: auto; white-space: nowrap; color: var(--color-grit); transition: color var(--time-state); }
+.social-out { transition: translate 0.45s var(--spring); }
+.social-name:last-of-type + .social-out, .social-name + .sr-only + .social-out { margin-left: auto; }
 @media (max-width: 30rem) { .social-handle { font-size: var(--size-caption); } }
-@media (max-width: 23rem) { .social-handle { display: none; } }
-.social-link:is(:focus-visible, :active)::before { transform: none; }
-.social-link:is(:focus-visible, :active) > * { color: var(--color-livery); }
-.social-link:focus-visible { outline-offset: -5px; outline-color: var(--color-livery); }
+@media (max-width: 25rem) { .social-handle { display: none; } .social-out { margin-left: auto; } }
+.social-link:focus-visible { outline-offset: -3px; outline-color: var(--color-livery); }
+.social-link:active { color: var(--color-pit); }
+.social-link:active .social-handle { color: inherit; }
+.social-link:active::before { opacity: 1; scale: 0.99 0.96; transition-duration: var(--time-press); }
 @media (hover: hover) {
-  .social-link:hover::before { transform: none; }
-  .social-link:hover > * { color: var(--color-livery); }
-  .social-link:hover :is(svg, .social-name) { transform: translateX(1rem); }
-  .social-link:hover .social-handle { transform: translateX(-1rem); }
-}
-/* On arrival each plate passes once, one row after another. Touch screens see the movement here. */
-.social.is-passing .social-link::before { animation: pass 1s calc(var(--row) * 0.11s) cubic-bezier(0.65, 0, 0.35, 1); }
-@keyframes pass {
-  from { transform: translateX(-104%); clip-path: polygon(70% 0, 100% 0, calc(100% - 2.2rem) 100%, calc(70% - 2.2rem) 100%); }
-  to { transform: translateX(104%); clip-path: polygon(70% 0, 100% 0, calc(100% - 2.2rem) 100%, calc(70% - 2.2rem) 100%); }
+  .social-link:hover { color: var(--color-pit); }
+  .social-link:hover .social-handle { color: inherit; }
+  .social-link:hover:not(:active)::before { opacity: 1; scale: 1; }
+  .social-link:hover .social-out { translate: 3px -3px; }
 }
 
-@media (min-width: 64rem) { .ending-grid { grid-template-columns: 5fr 7fr; align-items: end; } }
+@media (min-width: 64rem) {
+  /* The title lines up with the top of the panel, the address with its foot. */
+  .ending-grid { grid-template-columns: 5fr 7fr; }
+  .ending-lead { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+}
 
 /* ---------- Section navigation ---------- */
-.skip-link { position: fixed; z-index: 60; left: 1rem; top: 1rem; padding: 1rem; background: var(--color-livery); color: var(--color-pit); transform: translateY(-200%); }
+.skip-link { position: fixed; z-index: 60; left: 1rem; top: 1rem; padding: 1rem 1.25rem; border-radius: var(--corner-control); background: var(--color-livery); color: var(--color-pit); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-@media (min-width: 40rem) { .site-nav { clip-path: polygon(0.8rem 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); } }
-.nav-link { color: var(--color-grit); transition: color 0.2s; }
-.nav-link:hover, .nav-link[aria-current] { color: var(--color-chalk); }
-.nav-link:focus-visible { outline-offset: -5px; }
-/* One marker slides to the current section, so the move itself shows where you went. */
-.nav-marker { position: absolute; left: 0; top: 0; width: 1px; height: 3px; background: var(--color-livery); transform: scaleX(0); transform-origin: left; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.site-nav { position: fixed; z-index: 40; inset: auto 0 max(0.75rem, env(safe-area-inset-bottom)); display: grid; justify-content: center; pointer-events: none; }
+/* Text dims before it reaches the bar, so no line is ever cut in half by it. */
+.site-nav::before { content: ''; position: absolute; z-index: -1; inset: -2.25rem 0 -2.5rem; background: linear-gradient(transparent, rgb(10 10 11 / 0.82) 62%); transition: opacity 0.35s; }
+.site-nav[data-clear]::before { opacity: 0; }
+.nav-bar { position: relative; width: min(100vw - 1.25rem, 36rem); padding: var(--inset); border-radius: var(--corner-surface); background: var(--raised); box-shadow: var(--edge), var(--shadow-far); pointer-events: auto; }
+.nav-bar ul { position: relative; display: flex; }
+.nav-bar li { flex: auto; }
+.nav-link { display: grid; place-items: center; min-height: 2.875rem; padding-inline: min(0.25rem, 1vw); border-radius: var(--corner-control); color: var(--color-grit); touch-action: manipulation; transition: color var(--time-state); }
+.nav-link > span { transition: scale 0.45s var(--spring); }
+.nav-link:active > span { scale: 0.93; transition-duration: var(--time-press); }
+.nav-link:is(:hover, [aria-current]) { color: var(--color-chalk); }
+.nav-link:focus-visible { outline-offset: -3px; }
+@media (max-width: 22.5rem) { .nav-bar { --inset: 0.1875rem; width: calc(100vw - 0.625rem); } }
+/* One plate slides to the current section, so the move itself shows where you went. */
+.nav-marker { position: absolute; inset: var(--inset); background: var(--raised-high); clip-path: inset(0 100% 0 0 round 0.9375rem); transition: clip-path var(--time-move) var(--spring); }
 
 /* ---------- Logo introduction ----------
    Only transforms and opacity move, so the browser can run it separately from the main thread.
