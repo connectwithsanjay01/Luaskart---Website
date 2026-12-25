@@ -1,0 +1,19 @@
+---
+import { hero } from '@/data/site';
+---
+<section id="home" data-section class="relative isolate h-svh min-h-[34rem] wide:min-h-0 overflow-hidden" aria-labelledby="hero-title">
+  <div class="hero-still -z-10" data-hero-still></div>
+  <div class="spinner absolute inset-x-0 bottom-[var(--nav)] top-[46%] wide:left-1/2 wide:top-[22%]" data-spin="single-seater"></div>
+
+  <a href="#home" class="absolute left-[var(--gutter)] top-[clamp(1rem,2.5vh,2rem)]" aria-label="LuasKart, home">
+    <img src="/images/luaskart-logo-280.webp" width="280" height="271" alt="" class="h-auto w-[clamp(4.5rem,7vw,6.75rem)] short:w-14" />
+  </a>
+
+  <div class="hero-copy pointer-events-none absolute inset-x-[var(--gutter)] top-[clamp(6.75rem,17svh,11rem)] wide:top-auto wide:bottom-[calc(var(--nav)+clamp(0.75rem,8svh,6rem))] short:bottom-[calc(var(--nav)+0.5rem)] wide:right-auto wide:w-[min(47vw,46rem)]">
+    <h1 id="hero-title" class="text-[clamp(2.7rem,12.2vw,5rem)] wide:text-[clamp(1.9rem,min(6.1vw,13svh),6.75rem)]" data-hero-title>
+      {hero.headline.map((line) => <span class="block">{line}{" "}</span>)}
+    </h1>
+    <p class="mt-4 max-w-[34ch] text-[clamp(1.05rem,1.35vw,1.3rem)] leading-relaxed text-chalk wide:mt-5 short:mt-2 short:text-base short:leading-snug" data-hero-text>{hero.text}</p>
+    <a href="#karts" class="button pointer-events-auto mt-6 wide:mt-7 short:mt-3" data-hero-button>{hero.button}</a>
+  </div>
+</section>

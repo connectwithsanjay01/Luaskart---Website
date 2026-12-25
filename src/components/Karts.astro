@@ -1,0 +1,8 @@
+---
+import KartShowcase from './KartShowcase.tsx';
+---
+{/* Starts one screen early, under the section above, so the karts are already in place when they are uncovered. */}
+<section class="relative z-10 -mt-[100svh] h-[340svh]" aria-label="Kart designs" data-karts>
+  <div id="karts" data-section class="absolute top-[100svh] h-[140svh] w-px"></div>
+  <div class="sticky top-0 h-svh overflow-hidden"><KartShowcase client:load /></div>
+</section>

@@ -1,0 +1,13 @@
+---
+import { site } from '@/data/site';
+---
+<div class="intro fixed inset-0 z-50 place-items-center bg-pit" data-intro role="dialog" aria-label={`${site.name} introduction`}>
+  <div class="intro-horizon"></div>
+  <div style="perspective: 900px">
+    <div class="intro-logo" data-intro-logo>
+      <img src="/images/luaskart-logo-900.webp" width="1078" height="1045" alt="LuasKart" fetchpriority="high" />
+      <div class="intro-shine"></div>
+    </div>
+  </div>
+  <button type="button" data-intro-skip class="absolute right-[var(--gutter)] bottom-[max(2rem,env(safe-area-inset-bottom))] min-h-11 px-4 text-base font-medium text-chalk underline decoration-livery decoration-2 underline-offset-6">Skip intro</button>
+</div>

@@ -1,0 +1,37 @@
+---
+import Base from '@/layouts/Base.astro';
+import Intro from '@/components/Intro.astro';
+import Hero from '@/components/Hero.astro';
+import Statements from '@/components/Statements.astro';
+import Karts from '@/components/Karts.astro';
+import Achievements from '@/components/Achievements.astro';
+import Footer from '@/components/Footer.astro';
+import SectionNav from '@/components/SectionNav.astro';
+import Stage from '@/stage/Stage';
+---
+<Base>
+  <Fragment slot="head">
+    <link rel="preload" as="image" href="/images/hero-track-wide.webp" media="(min-aspect-ratio: 21/20)" />
+    <link rel="preload" as="image" href="/images/hero-track-tall.webp" media="(max-aspect-ratio: 21/20)" />
+    <script is:inline>
+      // Show the introduction once per visit, never with reduced motion or on a direct section link.
+      try {
+        if (!sessionStorage.getItem('intro') && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+          document.documentElement.classList.add('intro-on');
+      } catch {}
+    </script>
+    <noscript><style>html .hero-still { background-image: url('/images/hero-wide.webp'); }</style></noscript>
+  </Fragment>
+  <a href="#vision" class="sr-only z-[60] bg-livery p-4 font-semibold text-pit focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+  <Intro />
+  <div class="stage"><Stage client:load /></div>
+  <main>
+    <Hero />
+    <Statements />
+    <Karts />
+    <Achievements />
+  </main>
+  <Footer />
+  <SectionNav />
+  <script>import '@/lib/page';</script>
+</Base>

@@ -1,0 +1,85 @@
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import { Color, EquirectangularReflectionMapping, NeutralToneMapping, type DirectionalLight } from 'three';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { HeroScene } from './HeroScene';
+import { ShowcaseScene } from './ShowcaseScene';
+import { useStage } from './store';
+
+/** One light rig serves both scenes, so switching never recompiles the materials. */
+const RIG = {
+  hero: { environment: 0.55, sun: [0.9, 2.2, -9], sunColor: '#ffb066', sunPower: 7, key: [-4.5, 4, 3], keyColor: '#dfe6f5', keyPower: 2.1 },
+  karts: { environment: 1.15, sun: [3, 5, -5], sunColor: '#ffd9a8', sunPower: 6, key: [-3, 4.5, 7], keyColor: '#fff6e8', keyPower: 4.6 },
+} as const;
+
+function Lights({ mode, shadows }: { mode: 'hero' | 'karts'; shadows: boolean }) {
+  const scene = useThree((s) => s.scene);
+  const map = useLoader(HDRLoader, '/images/track-light.hdr');
+  const sun = useRef<DirectionalLight>(null);
+  const rig = RIG[mode];
+
+  useEffect(() => {
+    map.mapping = EquirectangularReflectionMapping;
+    scene.environment = map;
+    scene.background = new Color('#0A0A0B');
+  }, [map, scene]);
+  useEffect(() => { scene.environmentIntensity = rig.environment; }, [scene, rig]);
+  useEffect(() => {
+    if (!sun.current) return;
+    sun.current.target.position.set(0, 0, mode === 'hero' ? -4.7 : 0);
+    sun.current.target.updateMatrixWorld();
+  }, [mode]);
+
+  return (
+    <>
+      <directionalLight ref={sun} position={[rig.sun[0], rig.sun[1], rig.sun[2] - (mode === 'hero' ? 4.7 : 0)]} color={rig.sunColor}
+        intensity={rig.sunPower} castShadow={shadows} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.02}
+        shadow-camera-left={-2.6} shadow-camera-right={2.6} shadow-camera-top={2.6} shadow-camera-bottom={-2.6} shadow-camera-near={1} shadow-camera-far={24} />
+      <directionalLight position={rig.key as unknown as [number, number, number]} color={rig.keyColor} intensity={rig.keyPower} />
+    </>
+  );
+}
+
+/** Reports the first drawn frame so still images can hand over without a gap. */
+function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => { if (++frames.current === 2) onDrawn(); });
+  return null;
+}
+
+export default function StageCanvas({ onLive, onLost }: { onLive: () => void; onLost: (lost: boolean) => void }) {
+  const scene = useStage((s) => s.scene);
+  const tier = useStage((s) => s.tier);
+  const [ratio, setRatio] = useState(() => Math.min(window.devicePixelRatio, tier === 'detail' ? 1.75 : 1.5));
+  const lastScene = useRef<'hero' | 'karts'>('hero');
+  if (scene !== 'none') lastScene.current = scene;
+  const mode = lastScene.current;
+  const floor = Math.min(window.devicePixelRatio, 0.8);
+
+  return (
+    <Canvas
+      aria-hidden="true"
+      dpr={ratio}
+      frameloop={scene === 'none' ? 'never' : 'always'}
+      shadows={tier === 'detail' ? 'percentage' : false}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: NeutralToneMapping, toneMappingExposure: 1.05 }}
+      camera={{ near: 0.1, far: 220, fov: 31 }}
+      style={{ pointerEvents: 'none' }}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (event) => { event.preventDefault(); onLost(true); });
+        gl.domElement.addEventListener('webglcontextrestored', () => onLost(false));
+      }}
+    >
+      <PerformanceMonitor bounds={() => [42, 200]} flipflops={2}
+        onDecline={() => setRatio((value) => Math.max(floor, value * 0.8))}>
+        <Suspense fallback={null}>
+          <Lights mode={mode} shadows={tier === 'detail'} />
+          <HeroScene active={mode === 'hero'} />
+          <ShowcaseScene active={mode === 'karts'} />
+          <FirstFrame onDrawn={onLive} />
+        </Suspense>
+      </PerformanceMonitor>
+    </Canvas>
+  );
+}
