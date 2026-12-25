@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const STILL = '/?quality=static';
@@ -62,3 +63,30 @@ test('layout survives a doubled browser text size', async ({ page }) => {
     expect(lines).toBeLessThanOrEqual(4);
   }
 });
+
+const channel = (value: number) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+const luminance = (r: number, g: number, b: number) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+
+// Automated accessibility checks skip text over pictures, so the brightest pixels behind it are measured here.
+for (const [width, height] of [[390, 844], [820, 1180], [730, 674], [1000, 810], [1024, 700], [1440, 860], [740, 360]]) {
+  test(`hero text is readable over the picture at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(STILL);
+    const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-hero-title] span, [data-hero-text]')].flatMap((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].map((box) => ({ left: Math.floor(box.x), top: Math.floor(box.y), width: Math.floor(box.width), height: Math.floor(box.height), large: node.matches('span') }));
+    }));
+    if (width >= 600) expect(boxes.filter((box) => box.large)).toHaveLength(2);
+    await page.addStyleTag({ content: '.hero-copy > * { color: transparent !important; text-shadow: none !important; }' });
+    const picture = sharp(await page.screenshot());
+    const chalk = luminance(242, 239, 232);
+    for (const { large, ...area } of boxes) {
+      const { data, info } = await picture.clone().extract(area).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const values: number[] = [];
+      for (let i = 0; i < data.length; i += info.channels * 3) values.push(luminance(data[i], data[i + 1], data[i + 2]));
+      const brightest = values.sort((a, b) => a - b)[Math.floor(values.length * 0.95)];
+      expect((chalk + 0.05) / (brightest + 0.05)).toBeGreaterThanOrEqual(large ? 3 : 4.5);
+    }
+  });
+}

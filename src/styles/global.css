@@ -16,6 +16,8 @@
 }
 
 @custom-variant wide (@media (min-aspect-ratio: 21/20));
+/* Wide enough for the hero text to sit beside the kart instead of above it. */
+@custom-variant beside (@media (min-aspect-ratio: 5/4));
 /* Phones held sideways. */
 @custom-variant short (@media (max-height: 30rem) and (min-aspect-ratio: 21/20));
 
@@ -39,13 +41,36 @@ body { color: var(--color-chalk); overflow-x: clip; }
   .hero-still { background-image: url('/images/hero-track-wide.webp'); }
   [data-stage='static'] .hero-still { background-image: url('/images/hero-wide.webp'); }
 }
+/* Nearly square windows show the right-hand part of the wide picture, where the kart is. */
+@media (min-aspect-ratio: 9/10) and (max-aspect-ratio: 5/4) {
+  .hero-still, [data-stage='static'] .hero-still { background-position: 100% 50%; }
+  .hero-still { background-image: url('/images/hero-track-wide.webp'); }
+  [data-stage='static'] .hero-still { background-image: url('/images/hero-wide.webp'); }
+}
 [data-stage='live'] .hero-still { opacity: 0; transition: opacity 0.7s 0.1s; }
 
 .kart-still { transition: opacity 0.4s; }
 [data-stage='live'] .kart-still[data-ready='true'] { opacity: 0; }
 
 /* ---------- Hero ---------- */
-.hero-copy { text-shadow: 0 2px 24px rgb(10 10 11 / 0.65); }
+.hero-copy { --shade: 0.25; text-shadow: 0 2px 24px rgb(10 10 11 / 0.65); }
+/* Soft dusk behind the text. Its strength is set per layout so that the text reads clearly over the sunset (at least 4.5:1, headline 3:1). */
+.hero-copy::before {
+  content: ''; position: absolute; z-index: -1; inset: -4.5rem calc(-1 * var(--gutter)) -4rem;
+  background: linear-gradient(90deg, rgb(10 10 11 / var(--shade)) 62%, transparent);
+  -webkit-mask: linear-gradient(transparent, #000 24%, #000 76%, transparent); mask: linear-gradient(transparent, #000 24%, #000 76%, transparent);
+}
+/* Nearly square: darken the sky behind the headline, then only the left side, so that the sun stays bright. */
+@media (min-aspect-ratio: 9/10) and (max-aspect-ratio: 5/4) {
+  .hero-copy { --shade: 0.68; }
+  .hero-copy::before {
+    background:
+      linear-gradient(90deg, rgb(28 12 8 / var(--shade)) 40%, transparent 72%),
+      linear-gradient(rgb(28 12 8 / 0.5) 48%, transparent 66%);
+  }
+}
+@media (min-aspect-ratio: 5/4) { .hero-copy::before { right: -7rem; } [data-stage='static'] .hero-copy { --shade: 0.5; } }
+@media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .hero-copy, [data-stage='static'] .hero-copy { --shade: 0.6; } }
 
 .button {
   text-shadow: none;

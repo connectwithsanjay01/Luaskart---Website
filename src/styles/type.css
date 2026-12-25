@@ -30,8 +30,10 @@
   --gap-action: clamp(1.5rem, 1.3rem + 0.7vw, 2.25rem);
   --gap-group: clamp(2.25rem, 1.9rem + 1.3vw, 3.5rem);
 }
+/* From small tablets up, the headline always fits on two lines. */
+@media (min-width: 37.5rem) { :root { --size-display: min(3.5rem, 7.2vw); } }
 /* Wide windows: the headline sits beside the kart, so its two lines must fit in half the width. */
-@media (min-aspect-ratio: 21/20) {
+@media (min-aspect-ratio: 5/4) {
   :root { --size-display: clamp(1.75rem, min(0.1rem + 4vw, 10svh), 4.75rem); }
 }
 /* Small upright phones: keep the headline and button clear of the kart. */

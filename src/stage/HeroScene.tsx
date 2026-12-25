@@ -14,13 +14,15 @@ const HEADING = 0.65;
 const RUN = 30;
 const WHEEL_RADIUS = 0.135;
 
-/** Frames the kart on the right in wide windows and below the text in tall ones. */
+/** Frames the kart beside the text in wide windows and below it in tall or nearly square ones. */
 function frame(camera: PerspectiveCamera, aspect: number, scroll: number, settle: number) {
-  const wide = aspect > 1.05;
-  const vertical = wide ? 31 : Math.min(66, MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(15.5)) / aspect)));
+  const wide = aspect > 0.9;
+  // Nearly square windows step back and look up a little, which leaves room for the text above.
+  const square = wide && aspect < 1.25;
+  const vertical = square ? Math.max(35, 36 / aspect) : wide ? 31 : Math.min(66, MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(15.5)) / aspect)));
   const half = Math.atan(Math.tan(MathUtils.degToRad(vertical / 2)) * aspect);
-  const yaw = wide ? Math.atan(Math.min(0.46, 0.2 + aspect * 0.14) * Math.tan(half)) : -0.02;
-  const pitch = MathUtils.degToRad(wide ? -3.1 : vertical * 0.12);
+  const yaw = wide ? Math.atan((square ? 0.3 : Math.min(0.46, 0.2 + aspect * 0.14)) * Math.tan(half)) : -0.02;
+  const pitch = MathUtils.degToRad(square ? -0.6 : wide ? -3.1 : vertical * 0.12);
   camera.fov = vertical + (1 - settle) * 6;
   camera.aspect = aspect;
   camera.position.set(-0.25 * (1 - settle), 0.94 - 0.42 * (1 - settle) + scroll * 0.35, 0.3 * (1 - settle));

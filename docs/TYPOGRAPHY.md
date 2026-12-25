@@ -24,6 +24,7 @@ Sizes are in pixels at the default browser text size. They change smoothly betwe
 - Space around text comes from `--gap-text` (heading to text), `--gap-action` (text to button) and `--gap-group` (between groups).
 - Headings are upright and in sentence case. Do not add italics, outlines, gradients or all capitals.
 - Section titles are chalk. Yellow marks events, detail labels and actions.
+- Text over the hero picture needs at least 4.5:1 contrast (headline 3:1). `--shade` in `global.css` sets the shading behind it, and the tests measure it.
 - Keep lines under about 60 characters.
 
 ## Loading

@@ -1,16 +1,16 @@
 ---
 import { hero } from '@/data/site';
 ---
-<section id="home" data-section class="relative isolate h-svh min-h-[34rem] wide:min-h-0 overflow-hidden" aria-labelledby="hero-title">
+<section id="home" data-section class="relative isolate h-svh min-h-[34rem] beside:min-h-0 overflow-hidden" aria-labelledby="hero-title">
   <div class="hero-still -z-10" data-hero-still></div>
-  <div class="spinner absolute inset-x-0 bottom-[var(--nav)] top-[46%] wide:left-1/2 wide:top-[22%]" data-spin="single-seater"></div>
+  <div class="spinner absolute inset-x-0 bottom-[var(--nav)] top-[46%] beside:left-1/2 beside:top-[22%]" data-spin="single-seater"></div>
 
   <a href="#home" class="absolute left-[var(--gutter)] top-[clamp(1rem,2.5vh,2rem)]" aria-label="LuasKart, home">
     <img src="/images/luaskart-logo-280.webp" width="280" height="271" alt="" class="h-auto w-[clamp(4.5rem,7vw,6.75rem)] short:w-14" />
   </a>
 
-  <div class="hero-copy pointer-events-none absolute inset-x-[var(--gutter)] top-[clamp(6rem,22svh-2.75rem,11rem)] wide:top-auto wide:bottom-[calc(var(--nav)+clamp(0.75rem,8svh,6rem))] short:bottom-[calc(var(--nav)+0.5rem)] wide:right-auto wide:w-max wide:max-w-[calc(100%-2*var(--gutter))]">
-    <h1 id="hero-title" class="type-display wide:whitespace-nowrap" data-hero-title>
+  <div class="hero-copy pointer-events-none absolute inset-x-[var(--gutter)] top-[clamp(6rem,22svh-2.75rem,11rem)] beside:top-auto beside:bottom-[calc(var(--nav)+clamp(0.75rem,8svh,6rem))] short:bottom-[calc(var(--nav)+0.5rem)] beside:right-auto beside:w-max beside:max-w-[calc(100%-2*var(--gutter))]">
+    <h1 id="hero-title" class="type-display beside:whitespace-nowrap" data-hero-title>
       {hero.headline.map((line) => <span class="block">{line}{" "}</span>)}
     </h1>
     <p class="type-lead mt-(--gap-text) max-w-[34ch] text-chalk" data-hero-text>{hero.text}</p>
