@@ -1,13 +1,40 @@
 ---
-import { sections } from '@/data/site';
+import { sections, site } from '@/data/site';
+import Brand from './Brand.astro';
+const contact = sections.at(-1)!;
 ---
+{/* One set of links. Wide windows show them in the bar, narrow ones in a panel behind the Menu button. */}
 <nav aria-label="Page sections" class="site-nav" data-nav>
   <div class="nav-bar">
-    <span class="nav-marker" aria-hidden="true" data-nav-marker></span>
-    <ul>
-      {sections.map(({ id, label }) => (
-        <li><a href={`#${id}`} class="nav-link type-caption"><span>{label}</span></a></li>
-      ))}
-    </ul>
+    <Brand href="#home" />
+    <button type="button" class="nav-pill nav-toggle type-label" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle data-nav-part><span>Menu</span></button>
+    <div class="nav-menu" id="nav-menu" data-nav-menu>
+      <span class="nav-marker" aria-hidden="true" data-nav-marker></span>
+      <ul>
+        {sections.slice(0, -1).map(({ id, label }) => (
+          <li data-nav-part><a href={`#${id}`} class="nav-link type-label"><span>{label}</span></a></li>
+        ))}
+      </ul>
+      <div class="nav-end">
+        <a href={`#${contact.id}`} class="nav-link type-label" data-nav-part><span>{contact.label}</span></a>
+        <a href={`mailto:${site.email}`} class="nav-pill type-label" data-nav-part><span>Email Us</span></a>
+      </div>
+    </div>
   </div>
 </nav>
+<script is:inline>
+  // Tells the introduction where the emblem ends up. Runs before the emblem starts to move.
+  (() => {
+    const root = document.documentElement, home = document.querySelector('[data-home-logo] img');
+    if (!root.classList.contains('intro-on') || !home) return;
+    const place = () => {
+      const from = document.querySelector('[data-intro-logo]'), to = home.getBoundingClientRect();
+      if (!from) return removeEventListener('resize', place);
+      root.style.setProperty('--dock-x', to.left + to.width / 2 - root.clientWidth / 2 + 'px');
+      root.style.setProperty('--dock-y', to.top + to.height / 2 - innerHeight / 2 + 'px');
+      root.style.setProperty('--dock-scale', to.width / from.offsetWidth);
+    };
+    place();
+    addEventListener('resize', place);
+  })();
+</script>

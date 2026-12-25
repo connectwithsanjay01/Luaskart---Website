@@ -29,7 +29,7 @@ export function GarageFloor({ solid }: { solid: boolean }) {
         uniform vec4 karts[3]; // x, z, scale, brightness
         varying vec2 vGround;
         varying float vAway;
-        const vec2 BAY = vec2(1.08, 1.18);
+        const vec2 BAY = vec2(1.08, 1.14);
         const float CORNER = 0.2;
         float line(float distance, float halfWidth) {
           float soft = fwidth(distance) * 0.75 + 0.0001;

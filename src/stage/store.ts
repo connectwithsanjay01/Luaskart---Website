@@ -66,7 +66,7 @@ export const garage = {
   power: 0,
   /** 0 while all three karts are shown, 1 with one of them up close. */
   close: 0,
-  karts: [0, 1, 2].map(() => ({ x: 0, z: 0, scale: 1, tube: 0, light: 0 })),
+  karts: [0, 1, 2].map(() => ({ x: 0, z: 0, scale: 1, tube: 0, light: 0, room: true })),
 };
 
 /** Lets a pointer turn a kart. Vertical swipes still scroll the page. */

@@ -1,0 +1,9 @@
+---
+import { site } from '@/data/site';
+interface Props { href: string }
+const { href } = Astro.props;
+---
+<a href={href} class="brand" aria-label={`${site.name}, home`} data-home-logo>
+  <img src="/images/luaskart-logo-280.webp" width="280" height="271" alt="" />
+  <span class="type-heading" data-nav-part>{site.name}</span>
+</a>

@@ -15,7 +15,6 @@
   /* Light from above catches the top edge. */
   --edge: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.045);
   --shadow-near: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 16px -6px rgb(0 0 0 / 0.5);
-  --shadow-far: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 40px -12px rgb(0 0 0 / 0.7);
 
   /* Movement. The spring is calculated, not guessed: it overshoots by half a percent, which reads as weight rather than bounce. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);

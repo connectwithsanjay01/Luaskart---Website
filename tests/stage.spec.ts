@@ -205,7 +205,7 @@ test('navigation marks the current section', async ({ page }) => {
   await page.goto('/?quality=static');
   const nav = page.getByRole('navigation', { name: 'Page sections' });
   for (const name of ['Karts', 'Achievements', 'Contact', 'Vision', 'Home']) {
-    await nav.getByRole('link', { name }).click();
+    await nav.getByRole('link', { name, exact: true }).click();
     await expect(nav.locator('[aria-current]')).toHaveText(name);
   }
 });

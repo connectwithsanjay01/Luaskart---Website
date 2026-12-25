@@ -53,13 +53,16 @@ function measure(name: string, camera: PerspectiveCamera, width: number, height:
   const away = -point.clone().applyMatrix4(camera.matrixWorldInverse).z;
   const pixelsPerMetre = height / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * away);
   const place = { x: point.x, z: point.z, scale: metre / pixelsPerMetre, tube: 1.66 };
-  // The light hangs above the kart, but never across the heading. Without room for it, it is left out.
-  const title = document.querySelector('#karts-title, .back');
+  // The light hangs above the kart, below the navigation bar and never across the heading. Without room for it, it is left out.
+  const title = document.querySelector('[data-karts-heading], .back');
   const heading = title && flat(title);
   point.set(place.x - 0.9 * place.scale, place.tube * place.scale, place.z - 0.35 * place.scale).project(camera);
-  const beneath = heading && (point.x * 0.5 + 0.5) * width < heading.right - a.left + 24;
-  const limit = beneath ? heading.bottom - a.top + Math.max(16, height * 0.045) : height * 0.05;
-  while (place.tube > 1.3) {
+  // The two outer lights keep one height.
+  const beneath = heading && (name === 'performance' || (point.x * 0.5 + 0.5) * width < heading.right - a.left + 24);
+  const limit = beneath ? heading.bottom - a.top + Math.max(14, height * 0.025) : parseFloat(getComputedStyle(frame).paddingTop) + height * 0.02;
+  // The junior kart has no tall headrest, so its light can hang lower.
+  const lowest = name === 'junior' ? 0.92 : 1.24;
+  while (place.tube > lowest) {
     point.set(place.x, (place.tube + 0.05) * place.scale, place.z - 0.35 * place.scale).project(camera);
     if ((0.5 - point.y * 0.5) * height > limit) return place;
     place.tube -= 0.02;
@@ -95,13 +98,13 @@ function pointOut(kart: LoadedKart, part: string | null, camera: PerspectiveCame
   line.setAttribute('d', `M${at(endX)} ${at(endY)}H${at(bend + round)}Q${at(bend)} ${at(endY)} ${at(bend + across * round)} ${at(endY + down * round)}L${at(x - across * 11)} ${at(y - down * 11)}`);
 }
 
-/** The lamp over one kart. It dims with the kart when another one has the attention. */
+/** The lamp over one kart. It dims with the kart when another one has the attention. All three hang, or none. */
 function Lamp({ index }: { index: number }) {
   const hung = useRef<Group>(null);
   const material = useLampMaterial();
   useFrame(() => {
     const { tube, light } = garage.karts[index];
-    if (hung.current) { hung.current.position.y = tube; hung.current.visible = tube > 0; }
+    if (hung.current) { hung.current.position.y = tube; hung.current.visible = tube > 0 && garage.karts.every((kart) => kart.room); }
     // It fades as a kart is opened, because the camera then stands below it.
     material.uniforms.power.value = garage.power * light * (1 - garage.close);
   });
@@ -173,6 +176,7 @@ function ShowcaseKart({ id, index, active }: { id: KartId; index: number; active
     state.x = x.value;
     state.z = z.value;
     state.scale = scale.value;
+    state.room = Boolean(home.current?.tube);
     state.tube = still || !goal.tube || !tube.value ? rest(tube, goal.tube) : follow(tube, goal.tube, GLIDE, delta);
     group.current.position.set(state.x, 0, state.z);
     group.current.scale.setScalar(state.scale);

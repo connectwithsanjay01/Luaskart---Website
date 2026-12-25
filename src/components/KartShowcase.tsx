@@ -95,7 +95,7 @@ export default function KartShowcase() {
   };
 
   return (
-    <div className="relative flex h-full flex-col px-[var(--gutter)] pt-[clamp(1.25rem,5svh,3.5rem)] pb-[calc(var(--nav)+0.75rem)]" data-kart-stage>
+    <div className="relative flex h-full flex-col px-[var(--gutter)] pt-[calc(var(--nav)+clamp(0.25rem,2svh,1.5rem))] pb-[max(clamp(1.25rem,4.5svh,3rem),env(safe-area-inset-bottom))]" data-kart-stage>
       {kart ? (
         <>
           <div className="kart-bar">
@@ -138,7 +138,7 @@ export default function KartShowcase() {
         </>
       ) : (
         <>
-          <div className="relative z-10" data-karts-heading>
+          <div className="relative z-10 w-fit" data-karts-heading>
             <h2 id="karts-title" className="type-title">Our kart designs</h2>
             <p className="type-lead mt-1 text-grit short:hidden">Select a kart to look closer.</p>
           </div>

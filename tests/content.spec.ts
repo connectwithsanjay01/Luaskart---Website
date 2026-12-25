@@ -26,7 +26,9 @@ test('shows exactly the twelve confirmed results', async ({ page }) => {
 
 test('contact links are correct and open safely', async ({ page }) => {
   await page.goto(STILL);
-  await expect(page.getByRole('link', { name: 'Email Us' })).toHaveAttribute('href', 'mailto:luaskart2015@gmail.com');
+  for (const area of ['navigation', 'contentinfo'] as const) {
+    await expect(page.getByRole(area).getByRole('link', { name: 'Email Us' })).toHaveAttribute('href', 'mailto:luaskart2015@gmail.com');
+  }
   await expect(page.getByRole('link', { name: /crafted by Sanjay/ })).toHaveAttribute('href', 'mailto:connectwithsanjay01@gmail.com');
   for (const { name, href } of social) {
     const link = page.getByRole('link', { name: new RegExp(`^${name}`) });
@@ -67,7 +69,9 @@ test('the hero button stays clear of the navigation on a sideways phone', async 
   await page.goto(STILL);
   const button = (await page.getByRole('link', { name: 'Explore Our Karts' }).boundingBox())!;
   const nav = (await page.getByRole('navigation', { name: 'Page sections' }).boundingBox())!;
-  expect(button.y + button.height).toBeLessThanOrEqual(nav.y);
+  const headline = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+  expect(headline.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+  expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
 for (const [name, viewport] of Object.entries({ desktop: { width: 1366, height: 768 }, phone: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } })) {
@@ -89,3 +93,41 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1366, height: 
     expect((await scan()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   });
 }
+
+test('the menu on a phone opens, closes and leads to a section', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(STILL);
+  const nav = page.getByRole('navigation', { name: 'Page sections' });
+  const links = nav.locator('.nav-menu').getByRole('link');
+  await expect(links).toHaveCount(0);
+  await nav.getByRole('button', { name: 'Menu' }).click();
+  const close = nav.getByRole('button', { name: 'Close' });
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  await expect(links).toHaveText(['Home', 'Vision', 'Karts', 'Achievements', 'Contact', 'Email Us']);
+  // The page behind the menu cannot be reached, and the next stop for the keyboard is the first link.
+  await expect(page.locator('main')).toHaveJSProperty('inert', true);
+  await page.keyboard.press('Tab');
+  await expect(links.first()).toBeFocused();
+  expect((await new AxeBuilder({ page }).include('nav').analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  const menu = nav.getByRole('button', { name: 'Menu' });
+  await expect(menu).toBeFocused();
+  await expect(links).toHaveCount(0);
+  await menu.click();
+  await links.getByText('Achievements').click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('main')).toHaveJSProperty('inert', false);
+  await expect.poll(() => page.locator('#achievements').evaluate((node) => Math.abs(node.getBoundingClientRect().top))).toBeLessThan(2);
+});
+
+test('the bar stays readable over the yellow section', async ({ page }) => {
+  // On this window the contact section is taller than the screen, so its content passes under the bar.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto(STILL);
+  const nav = page.locator('[data-nav]');
+  await expect(nav).toHaveCSS('color', 'rgb(242, 239, 232)');
+  await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  await expect(nav).toHaveCSS('color', 'rgb(10, 10, 11)');
+  await expect.poll(() => nav.evaluate((node) => getComputedStyle(node, '::after').opacity)).toBe('1');
+});

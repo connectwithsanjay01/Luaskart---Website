@@ -33,7 +33,7 @@ function revealWords(element: HTMLElement, delay = 0) {
 }
 
 /* ---------- Logo introduction, then the hero ---------- */
-function revealHero() {
+function revealHero(afterIntro = false) {
   root.classList.remove('intro-on');
   setStage({ introDone: true });
   if (still) return;
@@ -41,6 +41,8 @@ function revealHero() {
   if (title) revealLetters(title, 0.35);
   const text = one('[data-hero-text]');
   if (text) revealWords(text, 0.9);
+  // The emblem has just landed in the bar. The rest of the bar appears around it.
+  if (afterIntro) gsap.from('[data-nav-part], [data-nav-marker]', { autoAlpha: 0, duration: 0.6, delay: 0.55, stagger: 0.05, ease: 'power2.out', clearProps: 'opacity,visibility' });
   gsap.from('[data-hero-button]', { autoAlpha: 0, y: 14, duration: 0.5, delay: 1.35, ease: 'power2.out', clearProps: 'all' });
 }
 
@@ -67,7 +69,7 @@ function playIntro() {
       intro.classList.add('is-skipped');
       setTimeout(end, 380);
     }
-    revealHero();
+    revealHero(true);
   };
 
   // The movement itself is in global.css. It may already have ended if this script arrived late.
@@ -105,7 +107,7 @@ function setUpReveals() {
 /* ---------- Which 3D scene shows, and which section is current ---------- */
 function trackScroll() {
   const [vision, achievements] = all('[data-cover]');
-  const links = new Map(all<HTMLAnchorElement>('.site-nav a').map((link) => [link.hash.slice(1), link]));
+  const links = new Map(all<HTMLAnchorElement>('.nav-link').map((link) => [link.hash.slice(1), link]));
   const sections = all('[data-section]');
   const karts = one('[data-karts]')!;
   const blackout = one('[data-blackout]')!;
@@ -142,13 +144,17 @@ function trackScroll() {
     let current = atEnd ? sections.at(-1) : sections.findLast((section) => section.getBoundingClientRect().top <= line);
     // Once the garage is lit, that is where the reader is.
     if (garage && canDrive() && current === vision) current = one('#karts')!;
-    // The shade under the bar is for dark sections only. It clears before the yellow arrives.
-    nav.toggleAttribute('data-clear', contact.getBoundingClientRect().top < innerHeight * 1.02);
+    nav.toggleAttribute('data-top', scrollY < 24);
+    const edge = contact.getBoundingClientRect().top, bar = nav.offsetHeight;
+    nav.style.setProperty('--yellow-from', `${gsap.utils.clamp(0, bar * 2, edge)}px`);
+    nav.toggleAttribute('data-on-yellow', edge < bar / 2);
+    nav.toggleAttribute('data-in-yellow', edge < -16);
     links.forEach((link, id) => {
       if (id !== current?.id) return link.removeAttribute('aria-current');
       link.setAttribute('aria-current', 'true');
-      const start = link.offsetLeft;
-      marker.style.clipPath = `inset(0 ${marker.offsetWidth - start - link.offsetWidth}px 0 ${start}px round 0.9375rem)`;
+      const { left } = marker.getBoundingClientRect();
+      const { left: from, width } = link.firstElementChild!.getBoundingClientRect();
+      marker.style.clipPath = `inset(0 ${marker.offsetWidth - (from - left) - width}px 0 ${from - left}px round 1px)`;
     });
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
@@ -160,10 +166,33 @@ function trackScroll() {
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
   update();
+  // Link widths change once the real font is there.
+  document.fonts.ready.then(queue);
+}
+
+/* ---------- The menu on narrow windows ---------- */
+function setUpMenu() {
+  const nav = one('[data-nav]')!;
+  const toggle = one('[data-nav-toggle]')!;
+  const rest = [one('main')!, one('footer')!, one('.skip-link')!];
+  const show = (open: boolean) => {
+    nav.toggleAttribute('data-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.firstElementChild!.textContent = open ? 'Close' : 'Menu';
+    root.classList.toggle('menu-open', open);
+    rest.forEach((element) => { element.inert = open; });
+  };
+  const isOpen = () => nav.hasAttribute('data-open');
+  toggle.addEventListener('click', () => show(!isOpen()));
+  // Closed first, so the page can scroll to the section that was chosen.
+  nav.addEventListener('click', (event) => { if (isOpen() && (event.target as Element).closest('a')) show(false); });
+  addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen()) { show(false); toggle.focus(); } });
+  addEventListener('resize', () => { if (isOpen() && !toggle.offsetWidth) show(false); });
 }
 
 const heroSpin = one('[data-spin="single-seater"]');
 if (heroSpin) attachSpin(heroSpin, 'single-seater');
 trackScroll();
+setUpMenu();
 setUpReveals();
 playIntro();

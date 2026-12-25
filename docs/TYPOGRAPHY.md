@@ -16,7 +16,7 @@ All styles live in `src/styles/type.css`. Tailwind's own text sizes, weights and
 | `type-lead` | Hero text, awards, email address | 19 | 21 | 24 | 1.5 | 0 |
 | `type-body` | Descriptions, detail list | 17 | 17 | 18 | 1.55 | 0 |
 | `type-label` | Buttons, links, detail labels (body size, weight 600) | 17 | 17 | 18 | 1.25 | 0 |
-| `type-caption` | Navigation, credit | 14 | 15 | 15 | 1.35 | 0.005em |
+| `type-caption` | Credit | 14 | 15 | 15 | 1.35 | 0.005em |
 
 Sizes are in pixels at the default browser text size. They change smoothly between these windows and stop growing on very large ones. Phones held sideways and very small phones have their own values.
 

@@ -21,7 +21,10 @@
 /* Phones held sideways. */
 @custom-variant short (@media (max-height: 30rem) and (min-aspect-ratio: 21/20));
 
-:root { color-scheme: dark; --gutter: clamp(min(1.25rem, 6.25vw), 5vw, 5.5rem); --nav: 4.75rem; }
+:root { color-scheme: dark; --gutter: clamp(min(1.25rem, 6.25vw), 5vw, 5.5rem); --nav: 5.75rem; }
+/* Height of the navigation bar. */
+@media (max-width: 48rem) { :root { --nav: 4.75rem; } }
+@media (max-height: 30rem) and (min-aspect-ratio: 21/20) { :root { --nav: 3.75rem; } }
 
 html { background: var(--color-pit); scrollbar-color: #4a463c var(--color-pit); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
@@ -108,10 +111,10 @@ body { color: var(--color-chalk); overflow-x: clip; }
   .road-lane:nth-child(2) .road-slot { order: 2; }
 }
 
-/* On a phone held sideways the navigation takes a fifth of the height, so the kart parks above it. */
+/* On a phone held sideways the bar takes a sixth of the height, so the kart parks below it. */
 @media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
-  .road-lane, .road-lane:nth-child(2) { padding-bottom: 20svh; }
-  .road-slot, .road-lane:nth-child(2) .road-slot { height: 70svh; }
+  .road-lane, .road-lane:nth-child(2) { padding-top: 13svh; }
+  .road-slot, .road-lane:nth-child(2) .road-slot { height: 74svh; }
 }
 
 /* The light goes out over the track, then comes up in the garage. */
@@ -185,10 +188,15 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
   .kart-grid { grid-template: 1fr / repeat(3, 1fr); }
   .kart-slot { justify-content: flex-end; }
   .kart-space { flex: none; height: min(58svh, 27vw); }
+  /* Wide, low windows: the karts leave room for the lamps above them. */
+  @media (min-height: 30rem) { .kart-space { height: min(48svh, 27vw); } }
+  @media (min-height: 30rem) and (max-height: 52rem) { .kart-space { height: min(43svh, 27vw); } }
   .kart-place, li:last-child .kart-place { inset: 0 -8% -2%; }
   /* Without the lights overhead the karts take the middle of the screen. */
   [data-stage='static'] .kart-slot { justify-content: center; }
   .kart-name { margin-top: 2svh; }
+  /* On wide windows the painted line would run through the names. */
+  @media (min-height: 30rem) and (min-aspect-ratio: 17/10) { li:not(:nth-child(2)) .kart-name { margin-top: 3.8svh; } }
   /* Set like a starting grid: the middle kart stands one place further back. */
   li:nth-child(2) .kart-slot { padding-bottom: 13svh; }
   li:nth-child(2) .kart-place { inset: 0 0 -2%; }
@@ -200,7 +208,7 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 @media (max-height: 30rem) and (min-aspect-ratio: 21/20) {
   .kart-detail { grid-template-columns: 1fr 1fr; }
   .kart-fact { min-height: 1.875rem; padding-block: 0.2rem; }
-  .kart-bar { position: absolute; inset: 0.75rem auto auto var(--gutter); gap: 0.5rem; }
+  .kart-bar { position: absolute; inset: calc(var(--nav) + 0.25rem) auto auto var(--gutter); gap: 0.5rem; }
   .kart-open { width: 1.75rem; height: 1.75rem; margin-left: 0.5rem; }
 }
 
@@ -208,7 +216,7 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 .results { border-radius: var(--corner-sheet) var(--corner-sheet) 0 0; padding-bottom: var(--corner-sheet); }
 /* The top edge of the sheet catches the garage light. */
 .results::after { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--corner-sheet) * 2); border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); pointer-events: none; }
-.results-sheet { position: relative; padding: 0 var(--gutter) calc(var(--nav) + 4rem); }
+.results-sheet { position: relative; padding: 0 var(--gutter) clamp(4rem, 12svh, 8rem); }
 .results-event { margin-top: var(--gap-group); padding-top: 1.125rem; border-top: 1px solid var(--hairline); }
 /* Each rank is said once at full size, and its awards read as one list beside it. */
 .results-group { position: relative; display: grid; align-content: start; row-gap: 0.375rem; margin-top: 1.125rem; padding-left: var(--rank-column); min-height: 2.75rem; }
@@ -221,7 +229,7 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 @container (max-width: 14em) { .results-group { padding-left: 0; } .rank { position: static; display: block; width: auto; } }
 
 /* The picture starts below the round corners of the sheet. Rounding the picture itself makes some browsers stall. */
-.trophies { position: relative; margin-top: var(--corner-sheet); height: clamp(19rem, 92vw, 36rem); overflow: hidden; }
+.trophies { position: relative; margin-top: calc(var(--nav) - 0.5rem); height: clamp(19rem, 92vw, 36rem); overflow: hidden; }
 .trophies div {
   --photo: url('/images/trophies-900.webp');
   position: absolute; inset: 0; background: var(--photo) 47.5% 78% / auto 124% no-repeat;
@@ -236,7 +244,7 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
   .results-event h3 { padding-top: 0.14em; }
 }
 @media (min-width: 64rem), (min-width: 40rem) and (max-height: 30rem) {
-  .results-sheet { width: min(58%, 66rem); padding-top: clamp(2.5rem, 11svh, 7rem); padding-right: 0; }
+  .results-sheet { width: min(58%, 66rem); padding-top: calc(var(--nav) + clamp(0.75rem, 4svh, 3rem)); padding-right: 0; }
   .trophies { position: absolute; inset: var(--corner-sheet) 0 0; margin: 0; height: auto; overflow: visible; }
   /* The tallest cup always stands just right of the results. It is 0.822 of the picture's height from its left edge. */
   .trophies div {
@@ -251,7 +259,7 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 .ending {
   position: relative; background: var(--color-livery); color: var(--color-pit);
   margin-top: calc(-1 * var(--corner-sheet)); border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
-  padding: clamp(2.75rem, 9svh, 6rem) var(--gutter) calc(var(--nav) + 0.75rem);
+  padding: max(clamp(2.75rem, 9svh, 6rem), var(--nav) + 0.75rem) var(--gutter) max(1.25rem, env(safe-area-inset-bottom));
 }
 .ending ::selection { background: var(--color-pit); color: var(--color-livery); }
 .ending :focus-visible { outline-color: var(--color-pit); }
@@ -261,10 +269,10 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 .ending-mail:hover { text-decoration-color: currentColor; }
 
 /* The panel is the kart's black bodywork. A yellow plate lights up the row under the pointer. */
-.social { --gap: 0.5rem; padding: var(--gap); border-radius: calc(var(--curve) * (0.9375rem + var(--gap))); background: var(--color-pit); color: var(--color-chalk); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 2px 4px rgb(60 48 0 / 0.35), 0 28px 48px -24px rgb(60 48 0 / 0.75); }
+.social { --gap: 0.5rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; padding: var(--gap); border-radius: calc(var(--curve) * (0.9375rem + var(--gap))); background: var(--color-pit); color: var(--color-chalk); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 2px 4px rgb(60 48 0 / 0.35), 0 28px 48px -24px rgb(60 48 0 / 0.75); }
 .social li + li { border-top: 1px solid var(--hairline); }
 .social-link {
-  position: relative; isolation: isolate; display: flex; align-items: center; gap: clamp(0.875rem, 1.5vw, 1.375rem); min-height: clamp(4rem, 10.5svh, 6rem); padding-inline: clamp(0.875rem, 1.6vw, 1.5rem);
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: clamp(0.875rem, 1.5vw, 1.375rem); height: 100%; min-height: clamp(4rem, 10.5svh, 6rem); padding-inline: clamp(0.875rem, 1.6vw, 1.5rem);
   border-radius: var(--corner-control); touch-action: manipulation; transition: color var(--time-state);
 }
 .social-link::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--color-livery); opacity: 0; scale: 0.985 0.9; transition: opacity var(--time-state), scale 0.45s var(--spring); }
@@ -285,6 +293,23 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
   .social-link:hover .social-out { translate: 3px -3px; }
 }
 
+.ending-credit { display: flex; justify-content: flex-end; margin-top: var(--gap-group); }
+/* On small windows the section fills the screen, so the page never comes to rest with its edge halfway through the bar. */
+@media (max-width: 30rem), (max-height: 40rem) {
+  .ending { display: flex; flex-direction: column; min-height: 100lvh; }
+  .ending-grid { flex: 1; }
+  .ending-credit { margin-top: 0.75rem; }
+}
+@media (max-width: 30rem) {
+  .ending-grid { align-content: space-between; gap: 2rem; }
+  .social-link { min-height: clamp(3.5rem, 9svh, 5.5rem); }
+}
+@media (max-width: 30rem) and (max-height: 36rem) {
+  .ending { padding-top: var(--nav); }
+  .ending-grid { gap: 1rem; }
+  .ending-credit { margin-top: 0.25rem; }
+}
+
 @media (min-width: 64rem) {
   /* The title lines up with the top of the panel, the address with its foot. */
   .ending-grid { grid-template-columns: 5fr 7fr; }
@@ -294,21 +319,74 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 /* ---------- Section navigation ---------- */
 .skip-link { position: fixed; z-index: 60; left: 1rem; top: 1rem; padding: 1rem 1.25rem; border-radius: var(--corner-control); background: var(--color-livery); color: var(--color-pit); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-.site-nav { position: fixed; z-index: 40; inset: auto 0 max(0.75rem, env(safe-area-inset-bottom)); display: grid; justify-content: center; pointer-events: none; }
-/* Text dims before it reaches the bar, so no line is ever cut in half by it. */
-.site-nav::before { content: ''; position: absolute; z-index: -1; inset: -2.25rem 0 -2.5rem; background: linear-gradient(transparent, rgb(10 10 11 / 0.82) 62%); transition: opacity 0.35s; }
-.site-nav[data-clear]::before { opacity: 0; }
-.nav-bar { position: relative; width: min(100vw - 1.25rem, 36rem); padding: var(--inset); border-radius: var(--corner-surface); background: var(--raised); box-shadow: var(--edge), var(--shadow-far); pointer-events: auto; }
-.nav-bar ul { position: relative; display: flex; }
-.nav-bar li { flex: auto; }
-.nav-link { display: grid; place-items: center; min-height: 2.875rem; padding-inline: min(0.25rem, 1vw); border-radius: var(--corner-control); color: var(--color-grit); touch-action: manipulation; transition: color var(--time-state); }
-.nav-link > span { transition: scale 0.45s var(--spring); }
-.nav-link:active > span { scale: 0.93; transition-duration: var(--time-press); }
-.nav-link:is(:hover, [aria-current]) { color: var(--color-chalk); }
-.nav-link:focus-visible { outline-offset: -3px; }
-@media (max-width: 22.5rem) { .nav-bar { --inset: 0.1875rem; width: calc(100vw - 0.625rem); } }
-/* One plate slides to the current section, so the move itself shows where you went. */
-.nav-marker { position: absolute; inset: var(--inset); background: var(--raised-high); clip-path: inset(0 100% 0 0 round 0.9375rem); transition: clip-path var(--time-move) var(--spring); }
+.site-nav { --tail: 2.5rem; position: fixed; z-index: 40; inset: 0 0 auto; height: var(--nav); container-type: inline-size; color: var(--color-chalk); pointer-events: none; transition: color var(--time-state); }
+/* Clear over the opening view. Further down, text dims before it reaches the bar, so no line is ever cut in half by it. */
+.site-nav::before, .site-nav::after { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(100% + var(--tail)); background: linear-gradient(rgb(var(--shade)) 52%, rgb(var(--shade) / 0.72) 70%, rgb(var(--shade) / 0.24) 87%, rgb(var(--shade) / 0)) top / 100% calc(var(--nav) + var(--tail)) no-repeat; transition: opacity 0.35s; }
+/* The dark shade ends exactly where the yellow section begins. The yellow one takes over once that section fills the bar. */
+/* Cut by its height. A clip-path that changes while scrolling makes some phones stall. */
+.site-nav::before { --shade: 10 10 11; max-height: var(--yellow-from, none); }
+.site-nav::after { --shade: 232 196 0; }
+@media (max-width: 48rem), (max-height: 30rem) { .site-nav { --tail: 1rem; } }
+.site-nav[data-top]::before, .site-nav:not([data-in-yellow])::after { opacity: 0; }
+.site-nav[data-on-yellow]:not([data-open]) { color: var(--color-pit); }
+.nav-bar { display: flex; align-items: center; height: 100%; padding-inline: var(--gutter); }
+.nav-bar > *, .nav-bar a, .nav-bar button { pointer-events: auto; }
+
+.brand { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 0.75rem; border-radius: var(--corner-control); }
+.brand img { width: auto; height: calc(var(--nav) * 0.64); }
+
+.nav-link { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 2.875rem; padding-inline: 1rem; border-radius: var(--corner-control); touch-action: manipulation; }
+.nav-link::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; scale: 0.94; transition: opacity var(--time-state), scale 0.45s var(--spring); }
+.nav-link > span, .nav-pill > span { transition: scale 0.45s var(--spring); }
+:is(.nav-link, .nav-pill):active > span { scale: 0.95; transition-duration: var(--time-press); }
+.nav-link:active::before { opacity: 0.16; scale: 0.97; transition-duration: var(--time-press); }
+@media (hover: hover) { .nav-link:hover:not(:active)::before { opacity: 0.1; scale: 1; } }
+
+/* An outlined pill. It fills with the text colour, so it reads the same on dark and on yellow. */
+.nav-pill { position: relative; isolation: isolate; flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.875rem; padding-inline: 1.5rem; border-radius: 99px; corner-shape: round; cursor: pointer; touch-action: manipulation; }
+.nav-pill::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; corner-shape: round; border: 1px solid currentColor; opacity: 0.34; transition: opacity var(--time-state), scale 0.45s var(--spring); }
+.nav-pill::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; corner-shape: round; background: currentColor; opacity: 0; scale: 0.96 0.9; transition: opacity var(--time-state), scale 0.45s var(--spring); }
+.nav-pill:active::before { scale: 0.97; transition-duration: var(--time-press); }
+.nav-pill:active::after { opacity: 0.2; scale: 0.97; transition-duration: var(--time-press); }
+@media (hover: hover) { .nav-pill:hover::before { opacity: 0.7; } .nav-pill:hover:not(:active)::after { opacity: 0.1; scale: 1; } }
+.site-nav[data-on-yellow]:not([data-open]) :focus-visible { outline-color: var(--color-pit); }
+
+/* Narrow windows: the links wait in a panel that covers the page. */
+.nav-toggle { z-index: 1; margin-left: auto; min-width: 5.75rem; }
+.nav-marker { display: none; }
+.nav-menu {
+  position: absolute; inset: 0 0 auto; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  padding: calc(var(--nav) + 4svh) var(--gutter) max(2rem, env(safe-area-inset-bottom)); background: var(--color-pit); color: var(--color-chalk);
+  visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s;
+}
+[data-open] .nav-menu { visibility: visible; opacity: 1; transition: opacity 0.25s; }
+.nav-menu .nav-link { font-family: var(--font-display); font-weight: 800; font-size: var(--size-title); line-height: 1.1; letter-spacing: -0.012em; min-height: 3.75rem; padding-inline: 0; }
+.nav-menu .nav-link::before { content: none; }
+.nav-menu .nav-link[aria-current] { color: var(--color-livery); }
+.nav-end { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; flex: 1; justify-content: space-between; }
+.nav-menu ul { margin-bottom: -2rem; }
+/* The rows arrive one after another and leave together. */
+.nav-menu :is(li, .nav-end > *) { translate: 0 0.75rem; opacity: 0; transition: opacity 0.2s, translate 0s 0.2s; }
+[data-open] .nav-menu :is(li, .nav-end > *) { translate: none; opacity: 1; transition: opacity 0.4s calc(0.05s + var(--row, 5) * 0.04s), translate 0.5s calc(0.05s + var(--row, 5) * 0.04s) var(--ease); }
+.nav-menu li:nth-child(1) { --row: 0; } .nav-menu li:nth-child(2) { --row: 1; } .nav-menu li:nth-child(3) { --row: 2; } .nav-menu li:nth-child(4) { --row: 3; } .nav-end > :first-child { --row: 4; }
+.menu-open { overflow: hidden; }
+
+/* Wide enough for one row. Measured against the text size, so readers with large text get the Menu button instead. */
+@container (min-width: 56rem) {
+  .nav-toggle { display: none; }
+  .nav-menu { position: relative; inset: auto; flex: 1; height: auto; overflow: visible; flex-direction: row; align-items: center; gap: 0; margin-left: clamp(1rem, 3.6vw, 4.25rem); padding: 0; background: none; color: inherit; visibility: inherit; opacity: 1; transition: none; }
+  .nav-menu ul { display: flex; margin: 0; }
+  .nav-menu .nav-link { font-family: inherit; font-weight: 600; font-size: var(--size-body); line-height: 1.25; letter-spacing: normal; min-height: 2.875rem; padding-inline: 1rem; }
+  .nav-menu .nav-link::before { content: ''; }
+  .nav-menu .nav-link[aria-current] { color: inherit; }
+  .nav-end { flex: none; flex-direction: row; align-items: center; gap: 0.75rem; margin-left: auto; }
+  .nav-menu :is(li, .nav-end > *), [data-open] .nav-menu :is(li, .nav-end > *) { translate: none; opacity: 1; transition: none; }
+  /* One line slides to the current section, so the move itself shows where you went. */
+  .nav-marker { display: block; position: absolute; inset: auto 0 0; height: 2px; background: var(--color-livery); clip-path: inset(0 100% 0 0); transition: clip-path var(--time-move) var(--spring), background-color var(--time-state); }
+  [data-on-yellow] .nav-marker { background: currentColor; }
+}
+/* Keyboard focus never hides behind the bar. */
+.ending a { scroll-margin-top: calc(var(--nav) + 1rem); }
 
 /* ---------- Logo introduction ----------
    Only transforms and opacity move, so the browser can run it separately from the main thread.
@@ -339,4 +417,4 @@ button.kart-fact[aria-pressed='true'] .kart-fact-mark circle:last-child { scale:
 @keyframes back-out { to { opacity: 0; } }
 @keyframes shine { to { transform: translateX(260%) skewX(-16deg); } }
 /* The class is only added when scripts run, so the text can never stay hidden without them. */
-.intro-on .hero-copy, .intro-on .site-nav, .intro-on [data-home-logo], .docking [data-home-logo] { visibility: hidden; }
+.intro-on .hero-copy, .intro-on .site-nav, .docking [data-home-logo] img { visibility: hidden; }

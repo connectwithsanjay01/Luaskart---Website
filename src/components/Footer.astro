@@ -29,7 +29,7 @@ const [mailbox, host] = site.email.split('@');
       ))}
     </ul>
   </div>
-  <p class="type-caption mt-(--gap-group) flex justify-end">
+  <p class="type-caption ending-credit">
     <a href={`mailto:${site.developer.email}`} class="inline-flex min-h-11 items-center gap-2" aria-label={`Website crafted by ${site.developer.name}. Email the developer.`}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icons.mail} /></svg>
       <span>Website crafted by <span class="underline decoration-2 underline-offset-4">{site.developer.name}</span></span>
