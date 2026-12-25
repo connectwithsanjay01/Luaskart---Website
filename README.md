@@ -49,13 +49,14 @@ src/
 scripts/        Asset optimisation and still-image capture
 public/         Optimised models, images and fonts
 tests/          Playwright tests
-docs/           Asset and deployment guides
+docs/           Design, asset and deployment guides
 ```
 
 To add a result, edit `src/data/achievements.ts`. To add kart information, edit `src/data/karts.ts`.
 
 ## More
 
+- [Design system](docs/DESIGN-SYSTEM.md)
 - [Typography](docs/TYPOGRAPHY.md)
 - [Assets and naming](docs/ASSETS.md)
 - [Deployment](docs/DEPLOYMENT.md)

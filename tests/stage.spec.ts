@@ -126,6 +126,48 @@ test('a detail in the text points to that part of the kart', async ({ page }) =>
   await expect(page.locator('.leader')).not.toHaveAttribute('data-on', 'true');
 });
 
+test('the next and previous controls and arrow keys move between karts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?quality=light#karts');
+  await page.getByRole('button', { name: /Standard Double Seater/ }).click();
+  const title = page.locator('.kart-detail h3');
+  const previous = page.getByRole('button', { name: /^Previous kart/ });
+  const next = page.getByRole('button', { name: /^Next kart/ });
+  await expect(previous).toHaveAttribute('aria-disabled', 'true');
+  await next.click();
+  await expect(title).toHaveText('Junior GoKart');
+  // Focus stays on the control, so it can be used again straight away.
+  await expect(next).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(title).toHaveText('Performance GoKart');
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await next.press('Enter');
+  await expect(title).toHaveText('Performance GoKart');
+  await page.keyboard.press('ArrowLeft');
+  await expect(title).toHaveText('Junior GoKart');
+  // One step back always returns to all three, however many karts were looked at.
+  await page.goBack();
+  await expect(page.getByRole('button', { name: /Junior GoKart/ })).toBeFocused();
+});
+
+test('the garage steps back as one while the results slide over it', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('intro', 'seen'));
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.goto('/?quality=light');
+  await live(page);
+  await jump(page, '#karts');
+  await expect(page.locator('[data-karts]')).toHaveAttribute('data-lit', '');
+  await page.evaluate(() => scrollTo(0, document.querySelector('#achievements')!.getBoundingClientRect().top + scrollY - innerHeight / 2));
+  const scale = (selector: string) => page.locator(selector).evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
+  await expect.poll(() => scale('.stage')).toBeCloseTo(0.965, 2);
+  // Names are page text and karts are 3D. Different scales would pull them apart.
+  expect(await scale('[data-kart-stage]')).toBeCloseTo(await scale('.stage'), 4);
+  // The 3D picture must not be resized while it shrinks, which would make scrolling stutter.
+  expect(await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.style.width)).toBe('1280px');
+  await jump(page, '#karts');
+  await expect.poll(() => scale('.stage')).toBe(1);
+});
+
 test('losing the graphics context falls back, and recovery resumes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?quality=light');
